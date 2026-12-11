@@ -245,9 +245,16 @@
   }
   function panelViews() { var v = route().view; return v === 'backlog' || v === 'board' || v === 'timeline'; }
   function openTicket(id) { if (!ticket(id)) return; if (!panelViews()) { location.hash = 'ticket-' + id; return; } S.ui.open = id; S.ui.tab = 'c'; commit(); }
+  /* the ticket panel: drag its left edge, or use the arrow keys on it, to make it wider or narrower */
+  var SIDE_MIN = 320, SIDE_DEF = 420;
+  function sideW(w) { return Math.round(Math.max(SIDE_MIN, Math.min(Math.max(SIDE_MIN, window.innerWidth - 480), w || SIDE_DEF))); }
+  function setSide(w) {
+    S.ui.sideW = sideW(w); var el = document.querySelector('.side'), g = document.getElementById('side-grip');
+    if (el) el.style.setProperty('--side-w', S.ui.sideW + 'px'); if (g) g.setAttribute('aria-valuenow', S.ui.sideW);
+  }
   function shell(inner) {
     var t = S.ui.open && ticket(S.ui.open), side = t && S.settings.openIn !== 'popup';
-    return '<div class="shell">' + inner + (side ? '<aside class="side" aria-label="Ticket ' + t.id + '">' + ticketBody(t, false) + '</aside>' : '') + '</div>';
+    return '<div class="shell">' + inner + (side ? '<div class="side-grip" id="side-grip" role="separator" aria-orientation="vertical" aria-label="Width of the ticket panel" aria-valuemin="' + SIDE_MIN + '" aria-valuemax="' + sideW(9999) + '" aria-valuenow="' + sideW(S.ui.sideW) + '" tabindex="0" title="Drag to resize. Double-click to reset"></div><aside class="side" style="--side-w:' + sideW(S.ui.sideW) + 'px" aria-label="Ticket ' + t.id + '">' + ticketBody(t, false) + '</aside>' : '') + '</div>';
   }
   function ticketPopup() {
     var t = panelViews() && S.settings.openIn === 'popup' && S.ui.open && ticket(S.ui.open);
@@ -258,10 +265,10 @@
     var done = t.subs.filter(function (s) { return column(s.status).cat === 'done'; }).length;
     var head = '<div class="row">' + typeBtn(t) + '<span class="id">' + t.id + '</span>' + epicTag(t.epic) + '<span class="spacer"></span>' +
       (full ? '<a class="btn small" href="#backlog">Back to backlog</a>' : '<a class="small" href="#ticket-' + t.id + '">Open full screen</a><button class="icon-btn" data-act="close-side" aria-label="Close ticket"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>') + '</div>';
-    var title = '<label class="sr" for="f-title">Summary</label><input class="title-in' + (full ? ' big' : '') + '" id="f-title" data-f="title" value="' + esc(t.title) + '">';
+    var title = '<label class="sr" for="f-title">Summary</label><textarea class="title-in' + (full ? ' big' : '') + '" id="f-title" data-f="title" rows="1">' + esc(t.title) + '</textarea>';
     var statusBtn = '<div class="field"><span class="k" id="l-status">Status</span><div><button class="status-btn c-' + column(t.status).cat + '" data-act="status-menu" data-id="' + t.id + '" aria-haspopup="true" aria-labelledby="l-status">' + esc(column(t.status).name) + ' <span aria-hidden="true">▾</span></button></div></div>';
     var prioBtn = '<div class="field"><span class="k" id="l-prio">Priority</span><div><button class="btn small prio-btn" id="f-priority" data-act="prio-menu" data-id="' + t.id + '" aria-haspopup="true" aria-label="Priority: ' + esc(t.priority) + '. Click to change">' + prio(t.priority) + '<span aria-hidden="true">▾</span></button></div></div>';
-    var desc = '<div class="sect"><h3><label for="f-desc">Description</label></h3><textarea class="in ghost" id="f-desc" data-f="desc" rows="' + (full ? 5 : 4) + '" placeholder="Add a description" style="font-size:14px;line-height:1.55;margin:0 -10px;width:calc(100% + 20px)">' + esc(t.desc) + '</textarea></div>';
+    var desc = '<div class="sect"><h3><label for="f-desc">Description</label></h3><textarea class="in ghost" id="f-desc" data-f="desc" rows="' + (full ? 5 : 4) + '" placeholder="Add a description" style="font-size:14px;line-height:1.55;margin:0 -10px;width:calc(100% + 20px);field-sizing:content">' + esc(t.desc) + '</textarea></div>';
     var subs = '<div class="sect"><div class="row"><h3 class="spacer">Sub-tasks <span class="muted" style="font-weight:500">' + (t.subs.length ? done + ' of ' + t.subs.length + ' done' : 'none yet') + '</span></h3></div>' +
       t.subs.map(function (s) { return '<div class="sub">' + icon('Sub-task') + '<span class="id">' + s.id + '</span><input class="in ghost" aria-label="Sub-task ' + s.id + ' title" id="s-' + s.id + '" data-sub-title="' + s.id + '" value="' + esc(s.title) + '"><button class="chip c-' + column(s.status).cat + '" data-act="sub-status" data-id="' + s.id + '" title="Change status">' + esc(column(s.status).name) + '</button><button class="icon-btn danger" data-act="sub-del" data-id="' + s.id + '" aria-label="Delete sub-task ' + s.id + '" style="width:30px;height:30px">×</button></div>'; }).join('') +
       '<form class="row" data-form="sub"><label class="sr" for="new-sub">New sub-task</label><input class="in" id="new-sub" name="title" placeholder="Add a sub-task and press Enter" autocomplete="off" style="flex:1;min-width:0;height:32px"><button class="btn small" type="submit">Add</button></form></div>';
@@ -611,11 +618,26 @@
       return;
     }
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && e.target.id === 'cm') { e.preventDefault(); e.target.form.requestSubmit(); return; }
-    if (e.key === 'Enter' && tag === 'input' && (e.target.dataset.f || e.target.dataset.points || e.target.dataset.subTitle || e.target.dataset.colName)) { e.target.blur(); return; }
+    if (e.key === 'Enter' && (tag === 'input' || e.target.id === 'f-title') && (e.target.dataset.f || e.target.dataset.points || e.target.dataset.subTitle || e.target.dataset.colName)) { e.target.blur(); return; }
     if (e.key === 'Enter' && e.target.dataset && e.target.dataset.card) { openTicket(e.target.dataset.card); return; }
     if (typing || e.ctrlKey || e.metaKey || e.altKey || T.overlay || document.getElementById('t-overlay')) return;
     if (e.key === 'c' || e.key === 'C') { e.preventDefault(); T.overlay = 'create'; T.refocus = 'c-title'; render(); }
     else if ((e.key === 'e' || e.key === 'E') && route().view === 'backlog') { e.preventDefault(); S.ui.epicsOpen = !S.ui.epicsOpen; commit(); }
+  });
+  document.addEventListener('pointerdown', function (e) {
+    var grip = e.target.closest('.side-grip'), side = document.querySelector('.side'); if (!grip || !side || e.button !== 0) return;
+    e.preventDefault(); var x0 = e.clientX, w0 = side.getBoundingClientRect().width;
+    document.body.classList.add('resizing');
+    function mv(ev) { setSide(w0 + x0 - ev.clientX); }
+    function up() { document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); document.body.classList.remove('resizing'); save(); }
+    document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up);
+  });
+  document.addEventListener('dblclick', function (e) { if (e.target.closest('.side-grip')) { setSide(SIDE_DEF); save(); } });
+  document.addEventListener('keydown', function (e) {
+    if (e.target.id !== 'side-grip') return;
+    var step = e.key === 'ArrowLeft' ? 24 : e.key === 'ArrowRight' ? -24 : 0;
+    if (step) setSide(sideW(S.ui.sideW) + step); else if (e.key === 'Home') setSide(SIDE_DEF); else return;
+    e.preventDefault(); save();
   });
   window.addEventListener('hashchange', function () { T.ganttInit = false; T.menu = null; T.overlay = null; S.ui.open = null; S.ui.tab = 'c'; window.scrollTo(0, 0); render(); });
 

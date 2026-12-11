@@ -5,6 +5,49 @@ test.beforeEach(async ({ page }) => {
   await page.locator('.side').waitFor();
 });
 
+test('a long title wraps onto more lines, so none of it is cut off', async ({ page }) => {
+  const cut = () => page.locator('.side #f-title').evaluate((el) => el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight);
+  expect(await cut()).toBe(false);
+  await page.locator('#f-title').fill('A very long title that will never fit on one single line of the ticket side panel. '.repeat(3).trim());
+  expect(await cut()).toBe(false);
+  const box = await page.locator('#f-title').boundingBox();
+  expect(box.height).toBeGreaterThan(40); // more than one line
+});
+
+test('the description is plain text with no box around it until you point at it', async ({ page }) => {
+  const border = () => page.locator('.side #f-desc').evaluate((el) => getComputedStyle(el).borderTopColor);
+  await page.mouse.move(0, 0);
+  expect(await border()).toBe('rgba(0, 0, 0, 0)');
+  const text = await page.locator('.side #f-desc').evaluate((el) => el.getBoundingClientRect().left + parseFloat(getComputedStyle(el).paddingLeft));
+  const head = await page.locator('.side label[for="f-desc"]').evaluate((el) => el.getBoundingClientRect().left);
+  expect(Math.abs(text - head)).toBeLessThanOrEqual(1); // the text starts under its heading
+});
+
+test('the edge of the ticket panel drags to make it wider or narrower, and the width is kept', async ({ page }) => {
+  test.skip(page.viewportSize() === null && (await page.evaluate(() => window.innerWidth)) < 1100, 'the panel has no room to grow on a small screen');
+  const width = async () => Math.round((await page.locator('.side').boundingBox()).width);
+  const drag = async (dx) => {
+    const g = await page.locator('.side-grip').boundingBox();
+    await page.mouse.move(g.x + g.width / 2, g.y + 200);
+    await page.mouse.down();
+    await page.mouse.move(g.x + g.width / 2 + dx, g.y + 200, { steps: 4 });
+    await page.mouse.up();
+  };
+  const start = await width();
+  await drag(-100);
+  expect(await width()).toBe(start + 100);
+  await page.locator('tr[data-row="PLN-11"] td:nth-child(3)').click(); // another ticket keeps the width
+  await expect(page.locator('.side #f-title')).toHaveValue('Store tickets as files in the repo');
+  expect(await width()).toBe(start + 100);
+  await drag(2000); // it stops at a smallest width
+  expect(await width()).toBe(320);
+  await page.locator('.side-grip').focus(); // the arrow keys do the same
+  await page.keyboard.press('ArrowLeft');
+  expect(await width()).toBe(344);
+  await page.locator('.side-grip').dblclick(); // a double-click puts it back
+  expect(await width()).toBe(start);
+});
+
 test('the details show one field per row, with the status inside', async ({ page }) => {
   await expect(page.locator('.side .details .status-btn')).toHaveCount(1);
   await expect(page.locator('.side .status-btn')).toHaveCount(1);
