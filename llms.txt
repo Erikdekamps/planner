@@ -6,9 +6,11 @@ This file tells an AI agent how to work with Planner. It describes how things ar
 
 ## Status of the project
 
-- `mockups/` holds a clickable mockup. It keeps its data in the browser. It does **not** read ticket files yet.
+- `mockups/` holds a clickable mockup. It keeps its data in the browser. It does not read ticket files.
+- `app/` holds the desktop app (Electron). It shows the same screens. It reads the ticket files of a repo and reports mistakes in them, but the screens do not show or change them yet.
+- `app/src/core/` holds the tested logic for ticket files: reading, writing, checking, ids, order and dependencies. It follows this file. If the two disagree, that is a bug.
 - `design/` holds the design boards, style guide and components.
-- The ticket file format below is the contract the real app will follow. Write ticket files in this format today.
+- The ticket file format below is what the app reads. Write ticket files in this format.
 
 ## Where things live
 
@@ -176,8 +178,15 @@ settings:
 
 In every case, set `updated` to today.
 
+## Working on the app
+
+- Logic goes in `app/src/core/` and starts with a unit test in `app/tests/unit/`.
+- `cd app && npm run test:all` runs lint, types, unit tests and app tests. A pull request runs the same on GitHub.
+- `app/README.md` has the details.
+
 ## More
 
 - [README.md](README.md): what the mockup does and how to open it
+- [app/README.md](app/README.md): the desktop app, its tests and how it is built
 - [design/README.md](design/README.md): the design boards
 - [AGENTS.md](AGENTS.md): the short rule list, and why a new rule costs $1

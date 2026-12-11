@@ -1,0 +1,79 @@
+# Builds the Windows installer of the desktop app (app/).
+#
+# Two ways to start it:
+#   - Push a tag like app-v0.1.0. The installer is put on the repo's Releases page.
+#     The tag must match the version in app/package.json.
+#   - "Run workflow" in the Actions tab. The installer is kept with the run for 14 days, not released.
+#
+# Nothing is published unless the unit tests pass and the built app starts.
+# The installer is not signed, so Windows shows a warning the first time it is opened.
+name: App release
+
+on:
+  push:
+    tags: ['app-v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-release-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: app
+    shell: bash
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write # to make the release
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: The tag matches the version
+        if: github.ref_type == 'tag'
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "app-v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME but app/package.json says $version."
+            exit 1
+          fi
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build the installer
+        run: npm run build
+
+      - name: The built app starts
+        run: npm run test:built
+
+      - name: Keep the installer with this run
+        uses: actions/upload-artifact@v7
+        with:
+          name: planner-windows
+          path: app/dist/*.exe
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Put the installer on the Releases page
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/*.exe --title "Planner ${GITHUB_REF_NAME#app-v}" --generate-notes

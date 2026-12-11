@@ -23,10 +23,14 @@ Keys: `C` create, `E` show or hide epics, `Esc` close.
 
 Data is saved in the browser (localStorage). Use **Settings > Reset demo data** to start over.
 
+## Desktop app
+
+`app/` holds the Electron app: the same screens in a real window, with tests. GitHub builds the Windows installer. See `app/README.md`.
+
 ## For AI agents
 
 - `llms.txt`: how Planner works and how ticket files are written, as user stories in Markdown.
-- `AGENTS.md`: a short pointer to `llms.txt` and a very short rule list. Adding a rule there costs $1.
+- `AGENTS.md`: a short pointer to `llms.txt` and a very short rule list. The AI owns that list: it decides when a rule is worth adding, and each one costs $1.
 
 ## Design
 

@@ -1,0 +1,56 @@
+# Planner desktop app
+
+The Planner screens in a real window, built with Electron. This folder is the app; `../mockups` stays a separate, frozen try-out.
+
+## What it does today
+
+- Shows the same screens as the mockup: Backlog, Board view, Timeline, tickets and Settings.
+- Keeps its data on the computer, like the mockup does.
+- Reads the ticket files of a repo (`.planner/`, see `../llms.txt`) and shows in Settings what it found and which files have a mistake.
+
+Not yet: the screens do not show or change the ticket files. The tested logic for that is in `src/core`, ready to be wired in.
+
+## Run it
+
+```
+cd app
+npm ci
+npm start
+```
+
+## Where things are
+
+| Folder | What |
+| --- | --- |
+| `src/main.js` | The Electron main process: the window, and what the screens may ask the computer. |
+| `src/preload.cjs` | The only door between the screens and the computer. |
+| `src/renderer/` | The screens. Plain HTML, CSS and JavaScript, no build step. |
+| `src/core/` | The logic, with no screen and no Electron in it: dates, ticket files, ids, order, dependencies, the `.planner` folder. |
+| `tests/unit/` | Unit tests of `src/core`. Node only, milliseconds. |
+| `tests/e2e/` | App tests: the real app, clicked through with Playwright. |
+| `tests/built/` | One check that the built app starts. |
+
+## Tests
+
+New logic starts with a failing unit test in `tests/unit/`. A browser test is only for what needs a window.
+
+| Command | What it checks |
+| --- | --- |
+| `npm run lint` | Mistakes a test might not run into. |
+| `npm run types` | The types, from the JSDoc comments. |
+| `npm test` | The unit tests. |
+| `npm run test:e2e` | The app tests. Run `npx install-electron` once first: it downloads Electron. On Linux without a screen: `xvfb-run -a npm run test:e2e`. |
+| `npm run test:all` | All four, in that order. |
+
+Every pull request runs all of them on GitHub, and the app tests run on Linux and on Windows (`.github/workflows/app-test.yml`).
+
+In an app test, any error the page throws fails the test. Each test starts its own copy of the app with an empty profile.
+
+## Get the Windows app
+
+The installer is built on GitHub (`.github/workflows/app-release.yml`):
+
+- **A release**: set the version in `package.json`, merge, then push a tag `app-v<version>`, for example `app-v0.1.0`. The installer appears on the repo's Releases page.
+- **A try-out build**: in the Actions tab, open "App release" and press "Run workflow". The installer is kept with that run for 14 days.
+
+The installer is not signed. Windows shows "Windows protected your PC" the first time: click "More info", then "Run anyway".
