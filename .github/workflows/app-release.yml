@@ -1,7 +1,8 @@
 # Builds the Windows installer of the desktop app (app/).
 #
 # Two ways to start it:
-#   - Push a tag like app-v0.1.0. The installer is put on the repo's Releases page.
+#   - Make a release on the website with a new tag like app-v0.1.0, or push that tag.
+#     The installer is put in the release, on the repo's Releases page.
 #     Installed apps see the new release and update themselves (app/src/updater.js).
 #     The tag must match the version in app/package.json.
 #   - "Run workflow" in the Actions tab. The installer is kept with the run for 14 days, not released.
@@ -84,4 +85,11 @@ jobs:
         if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/*.exe dist/*.exe.blockmap dist/latest.yml --title "Planner ${GITHUB_REF_NAME#app-v}" --generate-notes
+        run: |
+          # A release made by hand on the website is already there: the files go into it.
+          # A tag pushed on its own has no release yet: it is made here.
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/*.exe dist/*.exe.blockmap dist/latest.yml --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" dist/*.exe dist/*.exe.blockmap dist/latest.yml --title "Planner ${GITHUB_REF_NAME#app-v}" --generate-notes
+          fi
