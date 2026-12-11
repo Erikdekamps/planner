@@ -1,4 +1,4 @@
-import { test, expect, saved, ticket, pick } from './fixtures.js';
+import { test, expect, saved, ticket, pick, dragOnto } from './fixtures.js';
 
 const row = (id) => `tr[data-row="${id}"]`;
 
@@ -83,7 +83,7 @@ test('the right-click menu deletes a ticket', async ({ page }) => {
 });
 
 test('a row drags from the Backlog into the Board, above the row it is dropped on', async ({ page }) => {
-  await page.locator(`${row('PLN-22')} td:nth-child(3)`).dragTo(page.locator(`${row('PLN-11')} td:nth-child(3)`), { targetPosition: { x: 20, y: 4 } });
+  await dragOnto(page, page.locator(`${row('PLN-22')} td:nth-child(3)`), page.locator(`${row('PLN-11')} td:nth-child(3)`), { x: 20, y: 4 });
   await expect(page.locator('tr[data-list="board"][data-row="PLN-22"]')).toHaveCount(1);
   const { board, tickets } = await saved(page);
   expect(board.indexOf('PLN-22')).toBe(board.indexOf('PLN-11') - 1);
@@ -91,13 +91,13 @@ test('a row drags from the Backlog into the Board, above the row it is dropped o
 });
 
 test('a row drags up and down inside its own list', async ({ page }) => {
-  await page.locator(`${row('PLN-21')} td:nth-child(3)`).dragTo(page.locator(`${row('PLN-23')} td:nth-child(3)`), { targetPosition: { x: 20, y: 38 } });
+  await dragOnto(page, page.locator(`${row('PLN-21')} td:nth-child(3)`), page.locator(`${row('PLN-23')} td:nth-child(3)`), { x: 20, y: 38 });
   await expect(page.locator('tr[data-list="backlog"]').nth(2)).toHaveAttribute('data-row', 'PLN-21');
   expect((await saved(page)).backlog.slice(0, 3)).toEqual(['PLN-22', 'PLN-23', 'PLN-21']);
 });
 
 test('a row dropped on an epic joins that epic', async ({ page }) => {
-  await page.locator(`${row('PLN-25')} td:nth-child(3)`).dragTo(page.locator('.epic', { hasText: 'Ticket view' }));
+  await dragOnto(page, page.locator(`${row('PLN-25')} td:nth-child(3)`), page.locator('.epic', { hasText: 'Ticket view' }));
   await expect.poll(async () => (await ticket(page, 'PLN-25')).epic).toBe('tv');
 });
 

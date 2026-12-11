@@ -72,6 +72,29 @@ export async function pick(page, name) {
   await page.locator('.menu button', { hasText: name }).click();
 }
 
+/**
+ * Drags one element onto another with real, slow mouse moves.
+ * A drag in the app is a real drag on the screen. One jump of the mouse is sometimes missed on Windows; many small moves are not.
+ * @param {import('@playwright/test').Page} page
+ * @param {import('@playwright/test').Locator} source
+ * @param {import('@playwright/test').Locator} target
+ * @param {{ x: number, y: number }} [at] where on the target to drop, from its top left; its middle when left out
+ */
+export async function dragOnto(page, source, target, at) {
+  await target.scrollIntoViewIfNeeded();
+  await source.scrollIntoViewIfNeeded();
+  const from = await source.boundingBox();
+  const to = await target.boundingBox();
+  const x = to.x + (at ? at.x : to.width / 2);
+  const y = to.y + (at ? at.y : to.height / 2);
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(from.x + from.width / 2 + 6, from.y + from.height / 2 + 6, { steps: 3 });
+  await page.mouse.move(x, y, { steps: 12 });
+  await page.mouse.move(x, y + 1, { steps: 2 }); // one more move on the target, so it knows the mouse is over it
+  await page.mouse.up();
+}
+
 /** Drags with real mouse moves, by a number of pixels, from the middle or the right edge of an element. */
 export async function dragBy(page, selector, dx, { edge = false } = {}) {
   // On a small screen a bar can sit outside the part of the timeline that shows; a mouse cannot grab it there.

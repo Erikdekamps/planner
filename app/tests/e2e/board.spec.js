@@ -1,4 +1,4 @@
-import { test, expect, saved, ticket, pick } from './fixtures.js';
+import { test, expect, saved, ticket, pick, dragOnto } from './fixtures.js';
 
 test.beforeEach(async ({ page }) => {
   await page.locator('a[href="#board"]').click();
@@ -12,7 +12,7 @@ test('swimlanes: one row per ticket with sub-tasks, and one for the rest', async
 });
 
 test('a sub-task drags to another column of its own row', async ({ page }) => {
-  await page.locator('[data-subcard="PLN-18"]').dragTo(page.locator('.cell[data-lane="PLN-11"][data-col="done"]'));
+  await dragOnto(page, page.locator('[data-subcard="PLN-18"]'), page.locator('.cell[data-lane="PLN-11"][data-col="done"]'));
   await expect(page.locator('.cell[data-lane="PLN-11"][data-col="done"] [data-subcard="PLN-18"]')).toHaveCount(1);
   const sub = (await ticket(page, 'PLN-11')).subs.find((s) => s.id === 'PLN-18');
   expect(sub.status).toBe('done');
@@ -20,7 +20,7 @@ test('a sub-task drags to another column of its own row', async ({ page }) => {
 });
 
 test('a sub-task cannot be dropped in the row of another ticket', async ({ page }) => {
-  await page.locator('[data-subcard="PLN-18"]').dragTo(page.locator('.cell[data-lane="PLN-14"][data-col="done"]'));
+  await dragOnto(page, page.locator('[data-subcard="PLN-18"]'), page.locator('.cell[data-lane="PLN-14"][data-col="done"]'));
   await expect(page.locator('.cell[data-lane="PLN-11"][data-col="todo"] [data-subcard="PLN-18"]')).toHaveCount(1);
 });
 
@@ -47,16 +47,16 @@ test('status, priority, points and assignee change on the row title', async ({ p
 
 test('columns: a card dragged to another column changes status', async ({ page }) => {
   await page.locator('.seg button', { hasText: 'Columns' }).click();
-  await page.locator('[data-card="PLN-17"]').dragTo(page.locator('.col[data-col="rev"] h2'));
+  await dragOnto(page, page.locator('[data-card="PLN-17"]'), page.locator('.col[data-col="rev"] h2'));
   await expect.poll(async () => (await ticket(page, 'PLN-17')).status).toBe('rev');
   await expect(page.locator('.col[data-col="rev"] [data-card]')).toHaveCount(2);
 });
 
 test('columns: cards sort up and down inside a column', async ({ page }) => {
   await page.locator('.seg button', { hasText: 'Columns' }).click();
-  await page.locator('[data-card="PLN-17"]').dragTo(page.locator('.col[data-col="prog"] h2'));
+  await dragOnto(page, page.locator('[data-card="PLN-17"]'), page.locator('.col[data-col="prog"] h2'));
   await expect(page.locator('.col[data-col="prog"] [data-card]')).toHaveCount(2);
-  await page.locator('[data-card="PLN-17"]').dragTo(page.locator('[data-card="PLN-14"]'), { targetPosition: { x: 30, y: 4 } });
+  await dragOnto(page, page.locator('[data-card="PLN-17"]'), page.locator('[data-card="PLN-14"]'), { x: 30, y: 4 });
   const order = () => page.locator('.col[data-col="prog"] [data-card]').evaluateAll((cards) => cards.map((c) => /** @type {HTMLElement} */ (c).dataset.card));
   await expect.poll(order).toEqual(['PLN-17', 'PLN-14']);
 });
