@@ -9,10 +9,12 @@
  * - Any error the page throws fails the test.
  */
 import { test as base, expect, _electron as electron } from '@playwright/test';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const APP = fileURLToPath(new URL('../..', import.meta.url));
-export const REPO = fileURLToPath(new URL('./repo', import.meta.url));
+// resolve() drops the slash at the end. On Windows a path that ends in a backslash breaks the command line the app is started with.
+const APP = resolve(fileURLToPath(new URL('../..', import.meta.url)));
+export const REPO = resolve(fileURLToPath(new URL('./repo', import.meta.url)));
 // A font that cannot load (no network in the tests) is not a fault of the app.
 const HARMLESS = /fonts\.(googleapis|gstatic)\.com|ERR_INTERNET_DISCONNECTED|ERR_NAME_NOT_RESOLVED|ERR_TUNNEL|ERR_PROXY|net::ERR_/;
 

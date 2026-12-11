@@ -13,11 +13,11 @@ const CI = !!process.env.CI;
 export default defineConfig({
   testDir: 'tests/e2e',
   testMatch: '**/*.spec.js',
-  fullyParallel: true,
   forbidOnly: CI,
   retries: CI ? 1 : 0,
   failOnFlakyTests: CI, // a test that only passes on its second try is a broken test
-  workers: CI ? 2 : undefined,
+  // One app at a time. A drag in the app is a real drag on the screen, and two apps dragging at once get in each other's way.
+  workers: 1,
   timeout: 30_000,
   outputDir: 'test-results',
   reporter: CI

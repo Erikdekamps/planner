@@ -30,7 +30,7 @@ Data is saved in the browser (localStorage). Use **Settings > Reset demo data** 
 ## For AI agents
 
 - `llms.txt`: how Planner works and how ticket files are written, as user stories in Markdown.
-- `AGENTS.md`: a short pointer to `llms.txt` and a very short rule list. Adding a rule there costs $1.
+- `AGENTS.md`: a short pointer to `llms.txt` and a very short rule list. The AI owns that list: it decides when a rule is worth adding, and each one costs $1.
 
 ## Design
 
