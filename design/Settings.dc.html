@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Board settings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#16181D}
+a{color:#2F4AC0}a:hover{color:#1E3A9E}
+.id{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px;font-weight:500;color:#4A5160}
+.ic{width:16px;height:16px;border-radius:4px;stroke:#fff;stroke-width:2;fill:none;flex:none}
+.chip{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:500}
+.av{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#DDE1EA;color:#2A2F3A;font-size:11px;font-weight:600}
+.col{flex:1 1 240px;min-width:0;display:flex;flex-direction:column;gap:10px;padding:12px;background:#E9ECF1;border-radius:10px;min-height:320px;box-sizing:border-box}
+.card{display:flex;flex-direction:column;gap:12px;padding:12px;background:#FFFFFF;border:1px solid #E6E8EC;border-radius:8px;font-size:13px;line-height:1.4;color:#16181D;text-decoration:none}
+.meta{display:flex;align-items:center;gap:8px}
+.pt{padding:1px 7px;border-radius:999px;background:#ECEEF2;color:#3A4050;font-size:12px;font-weight:600}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #F3F4F7; display: flex; flex-direction: column">
+<dc-import name="Header" active="settings" hint-size="100%,54px"></dc-import>
+<main style="flex: 1; display: flex; flex-direction: column; gap: 16px; padding: 32px 24px; max-width: 760px; width: 100%; box-sizing: border-box; margin: 0 auto">
+<h1 style="margin: 0; font-size: 20px; font-weight: 700">Board settings</h1>
+<p style="margin: 0; font-size: 14px; line-height: 1.5; color: #4A5160; max-width: 60ch">Columns show left to right in this order. Use the arrows to reorder. Counts as decides where a column's story points go: To do, In progress or Done.</p>
+<section style="background: #FFFFFF; border: 1px solid #E6E8EC; border-radius: 10px; overflow: hidden">
+<div style="display: flex; gap: 12px; padding: 10px 16px 10px 36px; background: #FAFBFC; border-bottom: 1px solid #E6E8EC; font-size: 11px; font-weight: 600; color: #5B6270; text-transform: uppercase; letter-spacing: .04em"><span style="flex: 1">Column name</span><span style="width: 270px">Counts as</span></div>
+<sc-for list="{{ cols }}" as="c" hint-placeholder-count="4"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid #E6E8EC">
+<span aria-hidden="true" style="width: 8px; height: 14px; background: radial-gradient(circle,#9AA1AE 1.2px,transparent 1.5px) 0 0/4px 5px"></span>
+<input aria-label="Column name" type="text" value="{{ c.name }}" onChange="{{ c.onName }}" style="flex: 1 1 200px; height: 36px; box-sizing: border-box; padding: 0 10px; border: 1px solid #D5D9E0; border-radius: 6px; background: #fff; font: inherit; font-size: 13px">
+<select aria-label="Counts as" value="{{ c.cat }}" onChange="{{ c.onCat }}" style="width: 130px; height: 36px; box-sizing: border-box; padding: 0 10px; border: 1px solid #D5D9E0; border-radius: 6px; background: #fff; font: inherit; font-size: 13px"><option value="To do">To do</option><option value="In progress">In progress</option><option value="Done">Done</option></select>
+<button type="button" onClick="{{ c.up }}" aria-label="Move column up" style="width: 36px; height: 36px; border: 0; border-radius: 6px; background: none; color: #4A5160; font-size: 14px">↑</button>
+<button type="button" onClick="{{ c.down }}" aria-label="Move column down" style="width: 36px; height: 36px; border: 0; border-radius: 6px; background: none; color: #4A5160; font-size: 14px">↓</button>
+<button type="button" onClick="{{ c.del }}" aria-label="Delete column" style="width: 44px; height: 36px; border: 0; background: none; color: #B42318"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.5 8.5h6l.5-8.5"></path></svg></button>
+</div></sc-for>
+<div style="padding: 4px 8px">
+<button type="button" onClick="{{ add }}" style="min-height: 40px; padding: 0 10px; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 600; color: #2F4AC0; cursor: pointer">+ Add column</button>
+</div>
+</section>
+<div style="display: flex; gap: 8px; justify-content: flex-end">
+<a href="Board.dc.html" style="display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border: 1px solid #D5D9E0; border-radius: 6px; background: #fff; color: #16181D; font-size: 13px; font-weight: 600; text-decoration: none">Cancel</a>
+<a href="Board.dc.html" style="display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 6px; background: #3B5BDB; color: #fff; font-size: 13px; font-weight: 600; text-decoration: none">Save columns</a>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1360,"height":760}}'>
+class Component extends DCLogic {
+state = { n: 5, cols: [{ id: 1, name: 'To do', cat: 'To do' }, { id: 2, name: 'In progress', cat: 'In progress' }, { id: 3, name: 'In review', cat: 'In progress' }, { id: 4, name: 'Done', cat: 'Done' }] };
+renderVals() {
+const set = (cols) => this.setState({ cols });
+const move = (i, d) => { const c = this.state.cols.slice(); const j = i + d; if (j < 0 || j >= c.length) return; const t = c[i]; c[i] = c[j]; c[j] = t; set(c); };
+return {
+cols: this.state.cols.map((c, i) => ({ ...c, key: c.id,
+onName: (e) => { const v = e.target.value; set(this.state.cols.map((x) => x.id === c.id ? { ...x, name: v } : x)); },
+onCat: (e) => { const v = e.target.value; set(this.state.cols.map((x) => x.id === c.id ? { ...x, cat: v } : x)); },
+up: () => move(i, -1), down: () => move(i, 1),
+del: () => set(this.state.cols.filter((x) => x.id !== c.id)) })),
+add: () => this.setState({ n: this.state.n + 1, cols: this.state.cols.concat([{ id: this.state.n, name: 'New column', cat: 'To do' }]) })
+};
+}
+}
+</script>
+</body>
+</html>

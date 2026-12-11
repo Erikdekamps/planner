@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Header</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 20px; padding: 10px 24px; background: #FFFFFF; border-bottom: 1px solid #E6E8EC; font-family: Inter, system-ui, sans-serif; color: #16181D">
+<div style="display: flex; align-items: center; gap: 10px">
+<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#3B5BDB"></rect><path d="M7 8h10M7 12h10M7 16h6" stroke="#fff" stroke-width="2" stroke-linecap="round"></path></svg>
+<span style="font-weight: 700; font-size: 15px">Planner</span>
+<span style="padding: 3px 8px; background: #F3F4F7; border-radius: 6px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; font-weight: 500; color: #4A5160">acme/webshop</span>
+<span style="padding: 3px 8px; border: 1px solid #E6E8EC; border-radius: 6px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; font-weight: 500; color: #4A5160">main</span>
+</div>
+<nav style="display: flex; align-items: center; gap: 4px; flex: 1">
+<sc-if value="{{ onBacklog }}" hint-placeholder-val="{{ false }}"><a href="Main.dc.html" aria-current="page" style="padding: 8px 12px; border-radius: 6px; background: #EEF2FF; color: #1E3A9E; font-size: 13px; font-weight: 600; text-decoration: none">Backlog</a></sc-if><sc-if value="{{ offBacklog }}" hint-placeholder-val="{{ true }}"><a href="Main.dc.html" style="padding: 8px 12px; border-radius: 6px; color: #4A5160; font-size: 13px; font-weight: 500; text-decoration: none">Backlog</a></sc-if>
+<sc-if value="{{ onBoard }}" hint-placeholder-val="{{ false }}"><a href="Board.dc.html" aria-current="page" style="padding: 8px 12px; border-radius: 6px; background: #EEF2FF; color: #1E3A9E; font-size: 13px; font-weight: 600; text-decoration: none">Board view</a></sc-if><sc-if value="{{ offBoard }}" hint-placeholder-val="{{ true }}"><a href="Board.dc.html" style="padding: 8px 12px; border-radius: 6px; color: #4A5160; font-size: 13px; font-weight: 500; text-decoration: none">Board view</a></sc-if>
+<a href="Create.dc.html" style="margin-left: 8px; display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 6px; background: #3B5BDB; color: #fff; font-size: 13px; font-weight: 600; text-decoration: none">Create <kbd style="padding: 0 5px; border-radius: 4px; background: rgba(255,255,255,.22); font: inherit; font-size: 11px">C</kbd></a>
+</nav>
+<sc-if value="{{ onSettings }}" hint-placeholder-val="{{ false }}"><a href="Settings.dc.html" aria-current="page" style="padding: 8px 12px; border-radius: 6px; background: #EEF2FF; color: #1E3A9E; font-size: 13px; font-weight: 600; text-decoration: none">Board settings</a></sc-if><sc-if value="{{ offSettings }}" hint-placeholder-val="{{ true }}"><a href="Settings.dc.html" style="padding: 8px 12px; border-radius: 6px; color: #4A5160; font-size: 13px; font-weight: 500; text-decoration: none">Board settings</a></sc-if>
+<span style="display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; background: #3B5BDB; color: #fff; font-size: 11px; font-weight: 600">ME</span>
+</header>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["backlog","board","settings","none"],"default":"backlog"},"$preview":{"width":1360,"height":54}}'>
+class Component extends DCLogic {
+renderVals() {
+const a = this.props.active ?? 'backlog';
+return { onBacklog: a === 'backlog', offBacklog: a !== 'backlog', onBoard: a === 'board', offBoard: a !== 'board', onSettings: a === 'settings', offSettings: a !== 'settings' };
+}
+}
+</script>
+</body>
+</html>

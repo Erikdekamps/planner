@@ -14,6 +14,7 @@ What works in the mockup:
 - **Right-click a row or card**: open, move, set status, add to epic, assign, copy ID, delete.
 - **Ticket panel**: click a row. Edit every field, add sub-tasks, link tickets, comment, see history.
 - **Board view**: columns or swimlanes. Drag cards and sub-tasks to change status.
+- **Timeline**: a Gantt chart. Tickets and epics have a start and a due date. Drag a bar to move it, drag its right edge to resize it. Tickets can depend on each other. Move one and everything after it moves too.
 - **Epics**: filter by epic, create an epic, drag a ticket onto an epic.
 - **Board settings**: add, rename, reorder and delete columns.
 - **Create**: inline under each list, with the Create button, or with the `C` key.
@@ -22,7 +23,11 @@ Keys: `C` create, `E` show or hide epics, `Esc` close.
 
 Data is saved in the browser (localStorage). Use **Board settings > Reset demo data** to start over.
 
-Files:
+## Design
+
+The design boards, style guide and components are in `design/`. See `design/README.md`.
+
+Files of the mockup:
 
 - `mockups/index.html`: the page
 - `mockups/planner.css`: the styles
