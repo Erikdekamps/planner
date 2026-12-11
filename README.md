@@ -6,6 +6,8 @@ A small task planner that lives in a repository. Backlog, board, epics, sub-task
 
 Open `mockups/index.html` in a browser. No install and no build step.
 
+It is also online at https://erikdekamps.github.io/planner/ once GitHub Pages is switched on (Settings > Pages > Source: GitHub Actions). Every push to `main` puts the `mockups` folder there.
+
 What works in the mockup:
 
 - **Backlog page**: Board list on top, Backlog list under it. Drag rows up and down, or across the line.
