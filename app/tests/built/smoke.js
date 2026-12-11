@@ -26,6 +26,13 @@ if (!existsSync(exe)) {
   process.exit(1);
 }
 
+// Without this file the installed app does not know where to look for a newer version.
+const updateFile = process.platform === 'darwin' ? join(exe, '..', '..', 'Resources', 'app-update.yml') : join(exe, '..', 'resources', 'app-update.yml');
+if (!existsSync(updateFile)) {
+  console.error(`No ${updateFile}. The app could not update itself.`);
+  process.exit(1);
+}
+
 const profile = mkdtempSync(join(tmpdir(), 'planner-built-'));
 const args = [`--user-data-dir=${profile}`];
 if (process.platform === 'linux') args.push('--no-sandbox');

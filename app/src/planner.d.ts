@@ -15,5 +15,8 @@ interface Window {
     version(): Promise<string>;
     pickRepo(): Promise<string | null>;
     readRepo(): Promise<PlannerRepo | null>;
+    updateReady(): Promise<string | null>;
+    onUpdateReady(callback: (version: string) => void): void;
+    installUpdate(): Promise<boolean>;
   };
 }

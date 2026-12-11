@@ -710,4 +710,14 @@
 
   load(); applyTheme(); render();
   if (window.planner) loadRepo();
+  /* the desktop app says when a new version is downloaded; the note stays until the person picks */
+  function updateNote(version) {
+    if (!version) return;
+    var note = document.getElementById('update-note') || document.body.appendChild(document.createElement('div'));
+    note.id = 'update-note'; note.className = 'update-note'; note.setAttribute('role', 'status');
+    note.innerHTML = '<div class="spacer"><strong>Planner ' + esc(version) + ' is ready</strong><p class="small muted">It installs when you close the app.</p></div><button class="btn primary" id="update-now">Restart and update</button><button class="btn" id="update-later">Later</button>';
+    document.getElementById('update-now').onclick = function () { window.planner.installUpdate(); };
+    document.getElementById('update-later').onclick = function () { note.remove(); };
+  }
+  if (window.planner && window.planner.onUpdateReady) { window.planner.onUpdateReady(updateNote); window.planner.updateReady().then(updateNote); }
 })();
