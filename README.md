@@ -23,6 +23,11 @@ Keys: `C` create, `E` show or hide epics, `Esc` close.
 
 Data is saved in the browser (localStorage). Use **Settings > Reset demo data** to start over.
 
+## For AI agents
+
+- `llms.txt`: how Planner works and how ticket files are written, as user stories in Markdown.
+- `AGENTS.md`: a short pointer to `llms.txt` and a very short rule list. Adding a rule there costs $1.
+
 ## Design
 
 The design boards, style guide and components are in `design/`. See `design/README.md`.

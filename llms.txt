@@ -1,0 +1,183 @@
+# Planner
+
+> Planner is a small task planner that lives inside a git repository. Tickets are plain Markdown files written as user stories. People, the Planner app and AI agents all read and write the same files.
+
+This file tells an AI agent how to work with Planner. It describes how things are. It is not a list of rules. Rules live in `AGENTS.md`, and adding one there costs $1.
+
+## Status of the project
+
+- `mockups/` holds a clickable mockup. It keeps its data in the browser. It does **not** read ticket files yet.
+- `design/` holds the design boards, style guide and components.
+- The ticket file format below is the contract the real app will follow. Write ticket files in this format today.
+
+## Where things live
+
+```
+.planner/
+  config.yml            board columns, people, ticket prefix
+  epics/<slug>.md       one file per epic
+  tickets/<ID>.md       one file per ticket or sub-task, for example PLN-14.md
+```
+
+Create `.planner/` and its folders if they do not exist yet.
+
+## Ticket file
+
+A ticket file has two parts. The top part, between the `---` lines, is data. The rest is the story for people to read.
+
+```markdown
+---
+id: PLN-14
+type: story
+title: Drag rows between Backlog and Board
+status: in-progress
+priority: high
+points: 5
+assignee: mara
+reporter: jonas
+epic: drag-and-drop
+labels: [drag, ui]
+list: board
+rank: 1000
+start: 2026-12-07
+due: 2026-12-17
+depends_on: []
+created: 2026-12-03
+updated: 2026-12-10
+---
+
+# Drag rows between Backlog and Board
+
+As a planner user
+I want to drag a row from the Backlog into the Board
+So that I can plan work without opening each ticket
+
+## Acceptance criteria
+
+- [ ] A line shows where the row will land
+- [ ] The order is kept after a reload
+
+## Notes
+
+Anything else worth knowing. Links, sketches, open questions.
+
+## Comments
+
+### jonas, 2026-12-09
+
+Should the drop line also show inside the same list?
+
+### mara, 2026-12-10
+
+Yes. Same line for sorting and for moving.
+```
+
+### Fields
+
+| Field | Needed | Values |
+| --- | --- | --- |
+| `id` | yes | Prefix, a dash and a number: `PLN-14`. Same as the file name. |
+| `type` | yes | `story`, `task`, `bug` or `subtask` |
+| `title` | yes | One line. Same text as the `#` heading. |
+| `status` | yes | The `id` of a column in `.planner/config.yml`. Default columns: `todo`, `in-progress`, `in-review`, `done`. |
+| `priority` | yes | `high`, `medium` or `low` |
+| `points` | no | A whole number, 0 or more. Leave it out if not estimated. |
+| `assignee` | no | The `id` of a person in `config.yml`. Leave it out if nobody. |
+| `reporter` | no | The `id` of a person in `config.yml`. |
+| `epic` | no | The slug of a file in `.planner/epics/`. |
+| `labels` | no | A list of short lowercase words. |
+| `list` | yes | `board` or `backlog`. New tickets go to `backlog`. |
+| `rank` | yes | A number. Lower shows higher in the list. See "Order" below. |
+| `start`, `due` | no | Dates as `YYYY-MM-DD`. `due` is never before `start`. |
+| `depends_on` | no | A list of ticket ids that must be done first. |
+| `parent` | sub-tasks only | The id of the ticket this sub-task belongs to. |
+| `created`, `updated` | yes | Dates as `YYYY-MM-DD`. Set `updated` to today when you change the file. |
+
+### The story
+
+Write the body as a user story:
+
+```
+As a <who>
+I want <what>
+So that <why>
+```
+
+- A `bug` may use "What happens", "What should happen" and "Steps to see it" instead.
+- A `task` with no user in sight may use one plain sentence that says what is done when it is done.
+- Acceptance criteria are checkboxes. Each one can be checked by looking or by running something.
+
+### Sub-tasks
+
+A sub-task is its own file with `type: subtask` and a `parent`. It has a title, a status and maybe an assignee. It has no points, no priority, no epic and no sub-tasks of its own. It may leave out `priority`, `list` and `rank`.
+
+### New ids
+
+Look at every file in `.planner/tickets/`. Take the highest number and add one. Tickets and sub-tasks share one row of numbers. A number is never used twice, also not after a ticket is deleted, so check git history if a file was removed.
+
+### Order
+
+`rank` sorts tickets inside a list. Leave gaps. Give a new ticket at the bottom the highest rank in that list plus 1000. To put a ticket between two others, use a number between their ranks. Do not renumber other tickets to make room unless there is no gap left.
+
+### Dates and dependencies
+
+- `depends_on: [PLN-14]` means this ticket waits for PLN-14.
+- When you move a ticket's `due` date by some days, move `start` and `due` of every ticket that depends on it by the same days. Follow the chain all the way.
+- Do not make a loop: a ticket cannot depend on something that depends on it.
+
+## Epic file
+
+`.planner/epics/drag-and-drop.md`:
+
+```markdown
+---
+id: drag-and-drop
+title: Drag and drop
+start: 2026-12-07
+due: 2026-12-26
+---
+
+# Drag and drop
+
+One or two sentences on what this epic is for.
+```
+
+The file name is the slug. An epic's dates cover all of its tickets.
+
+## Config file
+
+`.planner/config.yml`:
+
+```yaml
+prefix: PLN
+columns:
+  - { id: todo,        name: To do,       counts_as: todo }
+  - { id: in-progress, name: In progress, counts_as: in-progress }
+  - { id: in-review,   name: In review,   counts_as: in-progress }
+  - { id: done,        name: Done,        counts_as: done }
+people:
+  - { id: mara,  name: Mara }
+  - { id: jonas, name: Jonas }
+settings:
+  open_tickets_in: sidebar     # or popup
+  comment_order: oldest-first  # or newest-first
+```
+
+`counts_as` decides where a column's story points are counted: `todo`, `in-progress` or `done`.
+
+## How to do common things
+
+- **Create a ticket**: pick the next id, write `.planner/tickets/<ID>.md` with `list: backlog`, the first column as `status`, and a `rank` at the bottom.
+- **Move a ticket to the board**: set `list: board` and give it a `rank` for where it should sit.
+- **Change status**: set `status` to another column id.
+- **Add a comment**: add a `### <person id>, <date>` heading at the end of `## Comments`, then the text.
+- **Add a sub-task**: write a new file with `type: subtask` and `parent`.
+- **Delete a ticket**: delete the file, delete its sub-task files, and take its id out of every `depends_on`.
+
+In every case, set `updated` to today.
+
+## More
+
+- [README.md](README.md): what the mockup does and how to open it
+- [design/README.md](design/README.md): the design boards
+- [AGENTS.md](AGENTS.md): the short rule list, and why a new rule costs $1
