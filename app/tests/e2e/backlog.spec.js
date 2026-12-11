@@ -98,7 +98,8 @@ test('a row drags up and down inside its own list', async ({ page }) => {
 
 test('a row dropped on an epic joins that epic', async ({ page }) => {
   await dragOnto(page, page.locator(`${row('PLN-25')} td:nth-child(3)`), page.locator('.epic', { hasText: 'Ticket view' }));
-  await expect.poll(async () => (await ticket(page, 'PLN-25')).epic).toBe('tv');
+  await expect.poll(async () => (await ticket(page, 'PLN-25'))?.epic).toBe('tv');
+  await expect(page.locator('tr[data-row="PLN-25"] .tag')).toHaveText('Ticket view');
 });
 
 test('a click on an epic shows only its tickets', async ({ page }) => {

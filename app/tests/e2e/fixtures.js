@@ -55,9 +55,9 @@ export async function saved(page) {
   return page.evaluate(() => JSON.parse(localStorage.getItem('planner-mockup-v2')));
 }
 
-/** One saved ticket. */
+/** One saved ticket. Nothing when the app has not saved yet, so a test can wait for it with expect.poll. */
 export async function ticket(page, id) {
-  return (await saved(page)).tickets[id];
+  return (await saved(page))?.tickets[id];
 }
 
 /** Opens the menu under the user icon and goes to Settings. */
