@@ -38,7 +38,7 @@ export default [
   },
   {
     // Code inside page.evaluate() runs in the app's window.
-    files: ['tests/e2e/**/*.js', 'tests/built/**/*.js'],
+    files: ['tests/e2e/**/*.js', 'tests/built/**/*.js', 'tests/mockup/**/*.js'],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
 ];

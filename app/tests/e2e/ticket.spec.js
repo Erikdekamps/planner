@@ -1,5 +1,13 @@
 import { test, expect, ticket, pick } from './fixtures.js';
 
+/**
+ * Selects the characters from a to b in a text field.
+ * @param {import('@playwright/test').Locator} field
+ * @param {number} a
+ * @param {number} b
+ */
+const select = (field, a, b) => field.evaluate((el, [x, y]) => /** @type {HTMLTextAreaElement} */ (el).setSelectionRange(x, y), [a, b]);
+
 test.beforeEach(async ({ page }) => {
   await page.locator('tr[data-row="PLN-14"] td:nth-child(3)').click();
   await page.locator('.side').waitFor();
@@ -48,6 +56,90 @@ test('the description shows Markdown, and is written with an editor bar', async 
   await expect(page.locator('.side .md-view li.task')).toHaveCount(2);
   await expect(page.locator('.side .md-view strong')).toHaveText('big');
   await expect.poll(async () => (await ticket(page, 'PLN-14')).desc).toBe('Done when:\n- [ ] the row lands\n- [ ] the order is kept\n\nA **big**');
+});
+
+test('every button of the editor bar works on the selection, and a second press takes it off', async ({ page }) => {
+  await page.locator('.side .md-view').click();
+  const box = page.locator('.side #f-desc');
+  const press = (what) => page.locator(`.side [data-md="${what}"][data-for="f-desc"]`).click();
+  const cases = [
+    ['heading', 'word', '## word'],
+    ['bold', 'word', '**word**'],
+    ['italic', 'word', '_word_'],
+    ['strike', 'word', '~~word~~'],
+    ['bullet', 'word', '- word'],
+    ['number', 'word', '1. word'],
+    ['task', 'word', '- [ ] word'],
+    ['code', 'word', '`word`'],
+    ['quote', 'word', '> word'],
+  ];
+  for (const [what, before, after] of cases) {
+    await box.fill(before);
+    await box.press('Control+a');
+    await press(what);
+    await expect(box, what).toHaveValue(after);
+    await expect(box, what).toBeFocused(); // the cursor stays in the text
+    const at = (await box.inputValue()).indexOf('word');
+    if (what === 'bold' || what === 'italic' || what === 'strike' || what === 'code') await select(box, at, at + 4);
+    else await box.press('Control+a');
+    await press(what);
+    await expect(box, what + ' again').toHaveValue(before);
+  }
+  await box.fill('see docs');
+  await select(box, 4, 8);
+  await press('link');
+  await expect(box).toHaveValue('see [docs](https://)');
+  await box.pressSequentially('example.com'); // the address part is selected, so typing replaces it
+  await expect(box).toHaveValue('see [docs](example.com)');
+});
+
+test('Ctrl+B, Ctrl+I and Ctrl+K work in the text, and Ctrl+Z undoes them', async ({ page }) => {
+  await page.locator('#cm').fill('one two three');
+  await select(page.locator('#cm'), 0, 3);
+  await page.locator('#cm').press('Control+b');
+  await expect(page.locator('#cm')).toHaveValue('**one** two three');
+  await select(page.locator('#cm'), 8, 11);
+  await page.locator('#cm').press('Control+i');
+  await expect(page.locator('#cm')).toHaveValue('**one** _two_ three');
+  await select(page.locator('#cm'), 14, 19);
+  await page.locator('#cm').press('Control+k');
+  await expect(page.locator('#cm')).toHaveValue('**one** _two_ [three](https://)');
+  await page.locator('#cm').press('Control+z');
+  await expect(page.locator('#cm')).toHaveValue('**one** _two_ three');
+  await page.locator('#cm').press('Control+z');
+  await expect(page.locator('#cm')).toHaveValue('**one** two three');
+});
+
+test('the editor bar is one tab stop, and the arrow keys move along it', async ({ page }) => {
+  const bar = page.locator('form[data-form="comment"] .md-bar');
+  await expect(bar.locator('button[tabindex="0"]')).toHaveCount(1);
+  const focused = () => page.evaluate(() => /** @type {HTMLElement} */ (document.activeElement).dataset.md);
+  await bar.locator('button').first().focus();
+  await page.keyboard.press('ArrowRight');
+  expect(await focused()).toBe('bold');
+  await page.keyboard.press('End');
+  expect(await focused()).toBe('quote');
+  await page.keyboard.press('ArrowRight'); // past the end goes round to the start
+  expect(await focused()).toBe('heading');
+  await page.keyboard.press('ArrowLeft');
+  expect(await focused()).toBe('quote');
+  await expect(bar.locator('button[tabindex="0"]')).toHaveAttribute('data-md', 'quote'); // Tab comes back to the same button
+  await page.locator('#cm').fill('x');
+  await page.locator('#cm').press('Control+a');
+  await page.locator('#cm').press('Shift+Tab');
+  expect(await focused()).toBe('quote');
+  await page.keyboard.press('Enter'); // a key press on a button works like a click
+  await expect(page.locator('#cm')).toHaveValue('> x');
+});
+
+test('Escape keeps the description that was typed', async ({ page }) => {
+  await page.locator('.side .md-view').click();
+  await page.locator('.side #f-desc').fill('kept with **Escape**');
+  await page.locator('.side #f-desc').press('Escape');
+  await expect(page.locator('.side #f-desc')).toHaveCount(0);
+  await expect(page.locator('.side .md-view strong')).toHaveText('Escape');
+  await expect(page.locator('.side')).toHaveCount(1); // Escape in the text does not close the ticket
+  await expect.poll(async () => (await ticket(page, 'PLN-14'))?.desc).toBe('kept with **Escape**');
 });
 
 test('a checkbox in the description is checked with one click, without opening the editor', async ({ page }) => {

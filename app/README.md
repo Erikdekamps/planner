@@ -30,6 +30,7 @@ npm start
 | `tests/unit/` | Unit tests of `src/core`. Node only, milliseconds. |
 | `tests/e2e/` | App tests: the real app, clicked through with Playwright. |
 | `tests/built/` | One check that the built app starts. |
+| `tests/mockup/` | Mockup tests: the clickable mockup in a browser. |
 
 ## Tests
 
@@ -42,9 +43,10 @@ New logic starts with a failing unit test in `tests/unit/`. A browser test is on
 | `npm test` | The unit tests. |
 | `npm run test:e2e` | The app tests. Run `npx install-electron` once first: it downloads Electron. On Linux without a screen: `xvfb-run -a npm run test:e2e`. |
 | `npm run test:e2e:screens` | The app tests twice on Linux: on a big screen and on a small one, where the page has to scroll. The Windows test machine has a small screen, so run this before a push. |
-| `npm run test:all` | All four, in that order. |
+| `npm run test:mockup` | A few tests of the clickable mockup in `../mockups`, in Chromium. Run `npx playwright install chromium` once first, or set `PLANNER_CHROMIUM` to a Chrome that is already there. |
+| `npm run test:all` | All five, in that order. |
 
-Every pull request runs all of them on GitHub, and the app tests run on Linux and on Windows (`.github/workflows/app-test.yml`).
+Every pull request runs all of them on GitHub, and the app tests run on Linux and on Windows (`.github/workflows/app-test.yml`). The mockup tests run on Linux.
 
 In an app test, any error the page throws fails the test. Each test starts its own copy of the app with an empty profile.
 
