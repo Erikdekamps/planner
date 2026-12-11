@@ -56,7 +56,7 @@
       t('PLN-26', 'Task', 'Link commits to tickets by ID', 8, 'Medium', 'todo', 'mara', 'rl', 'backlog', { start: D(4), due: D(10) }),
       t('PLN-28', 'Story', 'Keyboard shortcuts for moving tickets', 2, 'Low', 'todo', 'jonas', 'dd', 'backlog', { start: D(12), due: D(15) })
     ];
-    var s = { next: 29, tickets: {}, board: [], backlog: [], settings: { openIn: 'sidebar' },
+    var s = { next: 29, tickets: {}, board: [], backlog: [], settings: { openIn: 'sidebar', commentOrder: 'oldest' },
       columns: [{ id: 'todo', name: 'To do', cat: 'todo' }, { id: 'prog', name: 'In progress', cat: 'prog' }, { id: 'rev', name: 'In review', cat: 'prog' }, { id: 'done', name: 'Done', cat: 'done' }],
       epics: [{ id: 'dd', name: 'Drag and drop', color: 0, start: D(-4), due: D(15) }, { id: 'rl', name: 'Repo link', color: 1, start: D(-6), due: D(10) }, { id: 'tv', name: 'Ticket view', color: 2, start: D(-12), due: D(6) }],
       ui: { epicsOpen: true, epic: 'all', lanes: true, folded: {}, gFold: {}, zoom: 'days', open: null, tab: 'c', q: '' } };
@@ -65,7 +65,7 @@
   }
   var S;
   function load() {
-    try { var raw = localStorage.getItem(KEY); if (raw) { S = JSON.parse(raw); if (S && S.tickets && S.columns) { S.settings = S.settings || { openIn: 'sidebar' }; S.ui.gFold = S.ui.gFold || {}; S.ui.zoom = S.ui.zoom || 'days'; return; } } } catch (e) { /* storage may be blocked */ }
+    try { var raw = localStorage.getItem(KEY); if (raw) { S = JSON.parse(raw); if (S && S.tickets && S.columns) { S.settings = S.settings || { openIn: 'sidebar' }; S.settings.commentOrder = S.settings.commentOrder || 'oldest'; S.ui.gFold = S.ui.gFold || {}; S.ui.zoom = S.ui.zoom || 'days'; return; } } } catch (e) { /* storage may be blocked */ }
     S = seed();
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* keep working without storage */ } }
@@ -93,7 +93,11 @@
   function avatar(id, lg) { var p = person(id); if (!p) return ''; return '<span class="av' + (lg ? ' lg' : '') + (id === 'me' ? ' me' : '') + '" title="' + esc(p.name) + '">' + p.av + '</span>'; }
   function who(id) { var p = person(id); return p ? avatar(id) + ' ' + esc(p.name) : '<span class="muted">Unassigned</span>'; }
   function statusChip(id, tag) { var c = column(id); return '<' + (tag || 'span') + ' class="chip c-' + c.cat + '">' + esc(c.name) + '</' + (tag || 'span') + '>'; }
-  function prio(p) { var a = { High: '↑', Medium: '→', Low: '↓' }[p] || ''; return '<span class="prio p-' + String(p).toLowerCase() + '">' + a + ' ' + esc(p) + '</span>'; }
+  function prio(p) {
+    var m = { High: ['#B42318', '<path d="M4 8.5l4-4 4 4M4 12.5l4-4 4 4"/>'], Medium: ['#8A5A00', '<path d="M4 6h8M4 10h8"/>'], Low: ['#4A5160', '<path d="M4 6l4 4 4-4"/>'] }[p] || ['#4A5160', ''];
+    return '<svg class="pi" viewBox="0 0 16 16" role="img" aria-label="Priority: ' + esc(p) + '" style="stroke:' + m[0] + '"><title>Priority: ' + esc(p) + '</title>' + m[1] + '</svg>';
+  }
+  function typeBtn(t) { return '<button class="type-btn" data-act="type-menu" data-id="' + t.id + '" aria-haspopup="true" aria-label="Type: ' + t.type + '. Click to change" title="' + t.type + '. Click to change">' + icon(t.type) + '</button>'; }
   function epicTag(id) { var e = epic(id); if (!e) return ''; var c = EPIC_COLORS[e.color % EPIC_COLORS.length]; return '<span class="tag" style="background:' + c.bg + ';color:' + c.fg + '">' + esc(e.name) + '</span>'; }
   function options(list, value) { return list.map(function (o) { var v = typeof o === 'string' ? o : o.id, n = typeof o === 'string' ? o : o.name; return '<option value="' + esc(v) + '"' + (v === value ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join(''); }
   function peopleOptions(value) { return '<option value="">Unassigned</option>' + options(PEOPLE, value); }
@@ -199,7 +203,7 @@
   }
   function rowHtml(t, list) {
     return '<tr draggable="true" data-row="' + t.id + '" data-list="' + list + '" class="' + (S.ui.open === t.id ? 'sel' : '') + '">' +
-      '<td><span class="type"><span class="grip" aria-hidden="true"></span>' + icon(t.type) + t.type + '</span></td>' +
+      '<td><span class="type"><span class="grip" aria-hidden="true"></span>' + typeBtn(t) + t.type + '</span></td>' +
       '<th scope="row"><span class="id">' + t.id + '</span></th>' +
       '<td>' + esc(t.title) + epicTag(t.epic) + '</td><td>' + (t.points || '<span class="muted">-</span>') + '</td><td>' + prio(t.priority) + '</td><td>' + statusChip(t.status) + '</td><td>' + who(t.assignee) + '</td></tr>';
   }
@@ -209,7 +213,7 @@
     var form = T.inline === list;
     return '<section class="panel" data-drop-list="' + list + '"><div class="panel-head"><h2>' + title + '</h2><span class="chip c-todo">' + ids.length + (ids.length === 1 ? ' ticket' : ' tickets') + '</span>' +
       (shown.length !== ids.length ? '<span class="muted small">' + shown.length + ' shown</span>' : '') + '<span class="spacer"></span>' + (list === 'board' ? pills() : '<span class="muted small">' + sum + ' points</span>') + '</div>' +
-      '<div class="scroll-x"><table class="t"><thead><tr><th scope="col" style="width:13%">Type</th><th scope="col" style="width:10%">ID</th><th scope="col" style="width:28%">Description</th><th scope="col" style="width:9%">Points</th><th scope="col" style="width:12%">Priority</th><th scope="col" style="width:14%">Status</th><th scope="col" style="width:14%">Assignee</th></tr></thead>' +
+      '<div class="scroll-x"><table class="t"><thead><tr><th scope="col" style="width:13%">Type</th><th scope="col" style="width:10%">ID</th><th scope="col" style="width:33%">Description</th><th scope="col" style="width:9%">Points</th><th scope="col" style="width:7%" title="Priority"><abbr title="Priority" style="text-decoration:none">Prio</abbr></th><th scope="col" style="width:14%">Status</th><th scope="col" style="width:14%">Assignee</th></tr></thead>' +
       '<tbody>' + shown.map(function (id) { return rowHtml(ticket(id), list); }).join('') + '</tbody></table></div>' +
       (shown.length ? '' : '<div class="empty" data-empty="' + list + '">' + (ids.length ? 'No tickets match the filter.' : 'Nothing here yet. Drag a ticket in, or create one below.') + '</div>') +
       (form ? '<form class="inline-create" data-form="inline" data-list="' + list + '"><label class="sr" for="it">Ticket type</label><select class="in" id="it" name="type">' + options(TYPES, 'Task') + '</select><label class="sr" for="in-title">What needs to be done?</label><input class="in" id="in-title" name="title" placeholder="What needs to be done?" autocomplete="off"><button class="btn primary" type="submit">Add</button><button class="btn" type="button" data-act="inline-close">Cancel</button><span class="muted small">Enter adds it to the ' + title + '</span></form>'
@@ -240,14 +244,16 @@
   }
   function ticketPopup() {
     var t = panelViews() && S.settings.openIn === 'popup' && S.ui.open && ticket(S.ui.open);
-    return t ? '<div class="overlay" id="t-overlay" data-overlay="ticket"><div class="dialog wide" role="dialog" aria-label="Ticket ' + t.id + '">' + ticketBody(t, false) + '</div></div>' : '';
+    return t ? '<div class="overlay" id="t-overlay" data-overlay="ticket"><div class="dialog wide" role="dialog" aria-label="Ticket ' + t.id + '">' + ticketBody(t, 'popup') + '</div></div>' : '';
   }
-  function ticketBody(t, full) {
+  function ticketBody(t, mode) {
+    var full = mode === true, popup = mode === 'popup';
     var done = t.subs.filter(function (s) { return column(s.status).cat === 'done'; }).length;
-    var head = '<div class="row">' + icon(t.type) + '<span class="id">' + t.id + '</span>' + epicTag(t.epic) + '<span class="spacer"></span>' +
+    var head = '<div class="row">' + typeBtn(t) + '<span class="id">' + t.id + '</span>' + epicTag(t.epic) + '<span class="spacer"></span>' +
       (full ? '<a class="btn small" href="#backlog">Back to backlog</a>' : '<a class="small" href="#ticket-' + t.id + '">Open full screen</a><button class="icon-btn" data-act="close-side" aria-label="Close ticket"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>') + '</div>';
-    var title = '<label class="sr" for="f-title">Summary</label><input class="title-in' + (full ? ' big' : '') + '" id="f-title" data-f="title" value="' + esc(t.title) + '">' +
-      '<div><button class="status-btn c-' + column(t.status).cat + '" data-act="status-menu" data-id="' + t.id + '" aria-haspopup="true">' + esc(column(t.status).name) + ' <span aria-hidden="true">▾</span></button></div>';
+    var title = '<label class="sr" for="f-title">Summary</label><input class="title-in' + (full ? ' big' : '') + '" id="f-title" data-f="title" value="' + esc(t.title) + '">';
+    var statusBtn = '<div class="field"><span class="k" id="l-status">Status</span><div><button class="status-btn c-' + column(t.status).cat + '" data-act="status-menu" data-id="' + t.id + '" aria-haspopup="true" aria-labelledby="l-status">' + esc(column(t.status).name) + ' <span aria-hidden="true">▾</span></button></div></div>';
+    var prioBtn = '<div class="field"><span class="k" id="l-prio">Priority</span><div><button class="btn small" id="f-priority" data-act="prio-menu" data-id="' + t.id + '" aria-haspopup="true" aria-label="Priority: ' + esc(t.priority) + '. Click to change">' + prio(t.priority) + '<span aria-hidden="true">▾</span></button></div></div>';
     var desc = '<div class="sect"><h3><label for="f-desc">Description</label></h3><textarea class="in ghost" id="f-desc" data-f="desc" rows="' + (full ? 5 : 4) + '" placeholder="Add a description" style="font-size:14px;line-height:1.55;margin:0 -10px;width:calc(100% + 20px)">' + esc(t.desc) + '</textarea></div>';
     var subs = '<div class="sect"><div class="row"><h3 class="spacer">Sub-tasks <span class="muted" style="font-weight:500">' + (t.subs.length ? done + ' of ' + t.subs.length + ' done' : 'none yet') + '</span></h3></div>' +
       t.subs.map(function (s) { return '<div class="sub">' + icon('Sub-task') + '<span class="id">' + s.id + '</span><input class="in ghost" aria-label="Sub-task ' + s.id + ' title" id="s-' + s.id + '" data-sub-title="' + s.id + '" value="' + esc(s.title) + '"><button class="chip c-' + column(s.status).cat + '" data-act="sub-status" data-id="' + s.id + '" title="Change status">' + esc(column(s.status).name) + '</button><button class="icon-btn danger" data-act="sub-del" data-id="' + s.id + '" aria-label="Delete sub-task ' + s.id + '" style="width:30px;height:30px">×</button></div>'; }).join('') +
@@ -256,13 +262,11 @@
     var links = '<div class="sect"><h3>Linked tickets</h3>' + t.links.map(function (l, i) { var o = ticket(l.id); return o ? '<div class="sub"><span class="muted">' + esc(l.rel) + '</span><button class="id link-id" data-act="open" data-id="' + o.id + '">' + o.id + '</button><span class="spacer" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(o.title) + '</span><button class="icon-btn danger" data-act="link-del" data-i="' + i + '" aria-label="Remove link to ' + o.id + '" style="width:30px;height:30px">×</button></div>' : ''; }).join('') +
       (others.length ? '<form class="row" data-form="link"><label class="sr" for="l-rel">Relation</label><select class="in" id="l-rel" name="rel" style="height:32px">' + options(['blocks', 'is blocked by', 'relates to'], 'blocks') + '</select><label class="sr" for="l-id">Ticket</label><select class="in" id="l-id" name="id" style="height:32px;flex:1;min-width:0">' + others.map(function (id) { return '<option value="' + id + '">' + id + ' ' + esc(ticket(id).title) + '</option>'; }).join('') + '</select><button class="btn small" type="submit">Link</button></form>' : '') + '</div>';
     function f(label, id, html) { return '<div class="field"><label for="' + id + '">' + label + '</label>' + html + '</div>'; }
-    var details = '<div class="details"><h3 style="font-size:13px">Details</h3><div class="grid2">' +
+    var details = '<div class="details"><h3 style="font-size:13px">Details</h3><div class="grid2">' + statusBtn + prioBtn +
       f('Assignee', 'f-assignee', '<select class="in" id="f-assignee" data-f="assignee">' + peopleOptions(t.assignee) + '</select>') +
       f('Reporter', 'f-reporter', '<select class="in" id="f-reporter" data-f="reporter">' + options(PEOPLE, t.reporter) + '</select>') +
-      f('Priority', 'f-priority', '<select class="in" id="f-priority" data-f="priority">' + options(PRIOS, t.priority) + '</select>') +
       f('Story point estimate', 'f-points', '<input class="in" id="f-points" data-f="points" type="number" min="0" value="' + esc(t.points) + '">') +
       f('Parent epic', 'f-epic', '<select class="in" id="f-epic" data-f="epic">' + epicOptions(t.epic) + '</select>') +
-      f('Type', 'f-type', '<select class="in" id="f-type" data-f="type">' + options(TYPES, t.type) + '</select>') +
       f('Labels', 'f-labels', '<input class="in" id="f-labels" data-f="labels" placeholder="comma, separated" value="' + esc(t.labels.join(', ')) + '">') +
       f('Lives in', 'f-where', '<select class="in" id="f-where" data-where="1">' + options([{ id: 'board', name: 'Board' }, { id: 'backlog', name: 'Backlog' }], t.where) + '</select>') +
       f('Start date', 'f-start', '<input class="in" id="f-start" data-f="start" type="date" value="' + esc(t.start) + '">') +
@@ -272,11 +276,12 @@
     var tabC = S.ui.tab !== 'h';
     var activity = '<div class="sect" style="gap:20px' + (full ? ';padding-top:28px;border-top:1px solid #E0E3E9' : '') + '"><div class="tabs"><h3 class="spacer">Activity</h3><button class="tab' + (tabC ? ' on' : '') + '" data-act="tab" data-tab="c">Comments ' + t.comments.length + '</button><button class="tab' + (tabC ? '' : ' on') + '" data-act="tab" data-tab="h">History</button></div>' +
       (tabC ? '<form class="comment" data-form="comment">' + avatar('me', true) + '<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:8px"><label class="sr" for="cm">Write a comment</label><textarea class="in" id="cm" name="body" rows="2" placeholder="Write a comment" style="font-size:14px;border-radius:8px"></textarea><div class="row"><span class="spacer small muted">Ctrl + Enter to send</span><button class="btn primary" type="submit">Comment</button></div></div></form>' +
-        '<div class="comments">' + t.comments.map(function (c) { var p = person(c.who) || { name: 'Someone' }; return '<article class="comment' + (c.reply ? ' reply' : '') + '">' + avatar(c.who, true) + '<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px"><div class="row" style="align-items:baseline"><strong style="font-size:14px">' + esc(p.name) + '</strong><span class="small muted">' + rel(c.at) + '</span></div><p>' + esc(c.body) + '</p><div class="row" style="gap:14px">' + (c.who === 'me' ? '<button class="link-btn" data-act="comment-del" data-id="' + c.id + '">Delete</button>' : '<button class="link-btn" data-act="comment-reply" data-name="' + esc(p.name) + '">Reply</button>') + '</div></div></article>'; }).join('') + '</div>'
+        '<div class="comments">' + (S.settings.commentOrder === 'newest' ? t.comments.slice().reverse() : t.comments).map(function (c) { var p = person(c.who) || { name: 'Someone' }; return '<article class="comment' + (c.reply ? ' reply' : '') + '">' + avatar(c.who, true) + '<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px"><div class="row" style="align-items:baseline"><strong style="font-size:14px">' + esc(p.name) + '</strong><span class="small muted">' + rel(c.at) + '</span></div><p>' + esc(c.body) + '</p><div class="row" style="gap:14px">' + (c.who === 'me' ? '<button class="link-btn" data-act="comment-del" data-id="' + c.id + '">Delete</button>' : '<button class="link-btn" data-act="comment-reply" data-name="' + esc(p.name) + '">Reply</button>') + '</div></div></article>'; }).join('') + '</div>'
         : '<div class="hist">' + t.history.slice().reverse().map(function (h) { return '<div><strong>' + esc((person(h.who) || { name: 'Someone' }).name) + '</strong> ' + esc(h.text) + ' <span class="small muted">' + rel(h.at) + '</span></div>'; }).join('') + '</div>') + '</div>';
     var foot = '<div class="row"><p class="small muted spacer">Created ' + rel(t.created) + ' · Updated ' + rel(t.updated) + '</p><button class="btn small" data-act="ticket-del" data-id="' + t.id + '" style="color:#B42318">Delete ticket</button></div>';
-    if (!full) return head + title + desc + subs + links + details + commits + activity + foot;
-    return '<div class="row small muted"><a href="#backlog">' + (t.where === 'board' ? 'Board' : 'Backlog') + '</a><span>/</span>' + (t.epic ? epicTag(t.epic) + '<span>/</span>' : '') + icon(t.type) + '<span class="id">' + t.id + '</span><span class="spacer"></span><a class="btn small" href="#backlog">Back to backlog</a></div>' +
+    if (popup) return head + '<div class="two pop"><div class="col-main" style="gap:20px">' + title + desc + subs + links + commits + activity + '</div><div class="col-side sect" style="gap:16px">' + details + foot + '</div></div>';
+    if (!full) return head + title + details + desc + subs + links + commits + activity + foot;
+    return '<div class="row small muted"><a href="#backlog">' + (t.where === 'board' ? 'Board' : 'Backlog') + '</a><span>/</span>' + (t.epic ? epicTag(t.epic) + '<span>/</span>' : '') + typeBtn(t) + '<span class="id">' + t.id + '</span><span class="spacer"></span><a class="btn small" href="#backlog">Back to backlog</a></div>' +
       '<div class="two"><div class="col-main"><div class="sect" style="gap:14px">' + title + '</div>' + desc + subs + links + commits + activity + '</div><div class="col-side sect" style="gap:16px">' + details + foot + '</div></div>';
   }
   function cardHtml(t) {
@@ -350,7 +355,8 @@
         left += '<div class="g-row g-ticket" data-gt="' + t.id + '" data-card="' + t.id + '" tabindex="0">' + icon(t.type) + '<span class="id">' + t.id + '</span><span class="g-name">' + esc(t.title) + '</span>' + avatar(t.assignee) + '</div>';
         if (t.start && t.due) {
           var bx = x(t.start), bw = (diffDays(t.start, t.due) + 1) * W; pos[t.id] = { x1: bx, x2: bx + bw, y: top + ROW / 2 };
-          bars += '<div class="g-bar g-tbar g-' + cat + '" data-g="t" data-gt="' + t.id + '" data-card="' + t.id + '" data-id="' + t.id + '" title="' + t.id + ' ' + esc(t.title) + ': ' + t.start + ' to ' + t.due + '" style="top:' + (top + 8) + 'px;left:' + bx + 'px;width:' + bw + 'px"><span class="g-label">' + t.id + '</span><span class="g-handle" data-g-resize="1"></span></div>';
+          bars += '<div class="g-bar g-tbar g-' + cat + '" data-g="t" data-gt="' + t.id + '" data-card="' + t.id + '" data-id="' + t.id + '" title="' + t.id + ' ' + esc(t.title) + ': ' + t.start + ' to ' + t.due + '" style="top:' + (top + 8) + 'px;left:' + bx + 'px;width:' + bw + 'px"><span class="g-label">' + t.id + (bw >= 150 ? ' <span class="g-title">' + esc(t.title) + '</span>' : '') + '</span><span class="g-handle" data-g-resize="1"></span></div>' +
+            (bw < 150 ? '<span class="g-out" data-out="' + t.id + '" style="top:' + (top + 8) + 'px;left:' + (bx + bw + 14) + 'px">' + esc(t.title) + '</span>' : '');
         } else bars += '<button class="btn small g-add" data-act="g-add" data-id="' + t.id + '" style="top:' + (top + 5) + 'px;left:' + (x(now) + 6) + 'px">+ Add dates</button>';
       }
     });
@@ -365,7 +371,9 @@
     return '<main class="main"><div class="row wrap" style="gap:12px"><h1 style="font-size:20px">Timeline</h1><span class="muted">' + all.length + ' tickets</span>' +
       '<div class="seg" role="group" aria-label="Zoom"><button class="' + (S.ui.zoom === 'days' ? 'on' : '') + '" data-act="g-zoom" data-zoom="days">Days</button><button class="' + (S.ui.zoom === 'weeks' ? 'on' : '') + '" data-act="g-zoom" data-zoom="weeks">Weeks</button></div>' +
       '<button class="btn small" data-act="g-today">Today</button><span class="spacer"></span><span class="row small muted"><span class="g-key g-todo"></span>To do<span class="g-key g-prog"></span>In progress<span class="g-key g-done"></span>Done</span></div>' +
-      '<section class="panel gantt"><div class="g-left"><div class="g-head g-corner">Epics and tickets</div>' + left + '</div>' +
+      '<section class="panel gantt"><div class="g-left"><div class="g-head g-corner"><span class="spacer">Epics and tickets</span>' + (function () {
+        var any = S.epics.map(function (e) { return e.id; }).concat(['_none']).some(function (k) { return S.ui.gFold[k]; }), label = any ? 'Expand all' : 'Collapse all';
+        return '<button class="icon-btn" data-act="g-all" aria-label="' + label + '" title="' + label + '" style="width:30px;height:30px;margin:0 -6px -5px 0"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' + (any ? 'M4 6l4-4 4 4M4 10l4 4 4-4' : 'M4 2l4 4 4-4M4 14l4-4 4 4') + '"/></svg></button>'; })() + '</div>' + left + '</div>' +
       '<div class="g-right" id="g-scroll"><div class="g-head" style="width:' + width + 'px">' + months + dayRow + '</div>' +
       '<div class="g-body" style="width:' + width + 'px;height:' + H + 'px">' + shade + '<div class="g-now" style="left:' + (x(now) + W / 2) + 'px"></div>' +
       rows.map(function (r, n) { return '<div class="g-line' + (r.t ? '' : ' head') + '" style="top:' + n * ROW + 'px"></div>'; }).join('') +
@@ -383,6 +391,8 @@
       '<p class="small muted">Changes save right away. Deleting a column moves its tickets to the first column.</p>' +
       '<h2 style="font-size:15px;margin-top:12px">Tickets</h2><section class="panel" style="padding:16px;display:flex;flex-wrap:wrap;align-items:center;gap:12px"><div class="spacer"><strong>Open tickets in</strong><p class="small muted">Used on the Backlog, the Board view and the Timeline.</p></div>' +
       '<div class="seg" role="group" aria-label="Open tickets in"><button class="' + (S.settings.openIn !== 'popup' ? 'on' : '') + '" data-act="open-mode" data-mode="sidebar" aria-pressed="' + (S.settings.openIn !== 'popup') + '">Sidebar</button><button class="' + (S.settings.openIn === 'popup' ? 'on' : '') + '" data-act="open-mode" data-mode="popup" aria-pressed="' + (S.settings.openIn === 'popup') + '">Popup</button></div></section>' +
+      '<section class="panel" style="padding:16px;display:flex;flex-wrap:wrap;align-items:center;gap:12px"><div class="spacer"><strong>Comment order</strong><p class="small muted">Which comment shows at the top of a ticket.</p></div>' +
+      '<div class="seg" role="group" aria-label="Comment order"><button class="' + (S.settings.commentOrder !== 'newest' ? 'on' : '') + '" data-act="set" data-key="commentOrder" data-val="oldest" aria-pressed="' + (S.settings.commentOrder !== 'newest') + '">Oldest first</button><button class="' + (S.settings.commentOrder === 'newest' ? 'on' : '') + '" data-act="set" data-key="commentOrder" data-val="newest" aria-pressed="' + (S.settings.commentOrder === 'newest') + '">Newest first</button></div></section>' +
       '<section class="panel" style="padding:16px;display:flex;align-items:center;gap:12px"><div class="spacer"><strong>Demo data</strong><p class="small muted">Put all tickets, epics and columns back to how the mockup started.</p></div><button class="btn" data-act="reset" style="color:#B42318">Reset demo data</button></section></main>';
   }
   function ticketView(id) {
@@ -501,6 +511,10 @@
         case 'inline-open': T.inline = d.list; T.refocus = 'in-title'; render(); break;
         case 'inline-close': T.inline = null; render(); break;
         case 'close-side': S.ui.open = null; commit(); break;
+        case 'type-menu': (function () { var x = ticket(d.id), b = el.getBoundingClientRect(); openMenu(b.left, b.bottom + 4, TYPES.map(function (ty) { return { html: '<span class="row">' + icon(ty) + ty + '</span>', on: x.type === ty, run: function () { setField(x, 'type', ty); commit(); } }; })); })(); break;
+        case 'prio-menu': (function () { var x = ticket(d.id), b = el.getBoundingClientRect(); openMenu(b.left, b.bottom + 4, PRIOS.map(function (pr) { return { html: '<span class="row">' + prio(pr) + pr + '</span>', on: x.priority === pr, run: function () { setField(x, 'priority', pr); commit(); } }; })); })(); break;
+        case 'set': S.settings[d.key] = d.val; commit(); break;
+        case 'g-all': (function () { var keys = S.epics.map(function (x) { return x.id; }).concat(['_none']), any = keys.some(function (k) { return S.ui.gFold[k]; }); keys.forEach(function (k) { S.ui.gFold[k] = !any; }); commit(); })(); break;
         case 'open': openTicket(d.id); break;
         case 'open-mode': S.settings.openIn = d.mode; commit(); break;
         case 'status-menu': statusMenu(el, t.status, function (id) { setField(t, 'status', id); }); break;
@@ -618,6 +632,7 @@
     if (kind === 't') { set = after([id]); if (resize) delete set[id]; else set[id] = true; }
     else if (!resize) { epics[id] = true; var own = Object.keys(S.tickets).filter(function (k) { return S.tickets[k].epic === id; }); set = after(own); own.forEach(function (k) { set[k] = true; }); }
     var els = [];
+    document.querySelectorAll('.g-out').forEach(function (n) { if (set[n.dataset.out] || (kind === 't' && n.dataset.out === id)) els.push(n); });
     document.querySelectorAll('.g-bar').forEach(function (n) { if (n === bar) return; if ((n.dataset.g === 't' && set[n.dataset.id]) || (n.dataset.g === 'e' && epics[n.dataset.id])) els.push(n); });
     var svg = document.querySelector('.g-arrows');
     e.preventDefault();
