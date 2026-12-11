@@ -17,7 +17,8 @@ export default defineConfig({
   forbidOnly: CI,
   retries: CI ? 1 : 0,
   failOnFlakyTests: CI, // a test that only passes on its second try is a broken test
-  workers: CI ? 2 : undefined,
+  // One at a time on GitHub: two copies of the app starting at the same moment can fail to start there (spawn ETXTBSY).
+  workers: CI ? 1 : undefined,
   timeout: 30_000,
   outputDir: 'test-results',
   reporter: CI

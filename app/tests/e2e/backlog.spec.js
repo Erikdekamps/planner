@@ -79,11 +79,12 @@ test('the right-click menu deletes a ticket', async ({ page }) => {
   await page.locator(`${row('PLN-25')} td:nth-child(3)`).click({ button: 'right' });
   await pick(page, 'Delete');
   await expect(page.locator(row('PLN-25'))).toHaveCount(0);
-  expect((await saved(page)).tickets['PLN-25']).toBeUndefined();
+  await expect.poll(async () => (await saved(page)).tickets['PLN-25']).toBeUndefined();
 });
 
 test('a row drags from the Backlog into the Board, above the row it is dropped on', async ({ page }) => {
   await page.locator(`${row('PLN-22')} td:nth-child(3)`).dragTo(page.locator(`${row('PLN-11')} td:nth-child(3)`), { targetPosition: { x: 20, y: 4 } });
+  await expect(page.locator('tr[data-list="board"][data-row="PLN-22"]')).toHaveCount(1);
   const { board, tickets } = await saved(page);
   expect(board.indexOf('PLN-22')).toBe(board.indexOf('PLN-11') - 1);
   expect(tickets['PLN-22'].where).toBe('board');
@@ -91,6 +92,7 @@ test('a row drags from the Backlog into the Board, above the row it is dropped o
 
 test('a row drags up and down inside its own list', async ({ page }) => {
   await page.locator(`${row('PLN-21')} td:nth-child(3)`).dragTo(page.locator(`${row('PLN-23')} td:nth-child(3)`), { targetPosition: { x: 20, y: 38 } });
+  await expect(page.locator('tr[data-list="backlog"]').nth(2)).toHaveAttribute('data-row', 'PLN-21');
   expect((await saved(page)).backlog.slice(0, 3)).toEqual(['PLN-22', 'PLN-23', 'PLN-21']);
 });
 

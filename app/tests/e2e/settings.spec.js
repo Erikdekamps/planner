@@ -25,6 +25,7 @@ test('the first column cannot move up and the last cannot move down', async ({ p
 
 test('deleting a column moves its tickets to the first column', async ({ page }) => {
   await page.locator('.set-row').nth(2).locator('[data-act="col-del"]').click();
+  await expect(page.locator('.set-row')).toHaveCount(3);
   const s = await saved(page);
   expect(s.columns.map((c) => c.id)).toEqual(['todo', 'prog', 'done']);
   expect(s.tickets['PLN-11'].status).toBe('todo');

@@ -30,6 +30,7 @@ test('a bar shows the ticket number and title, on it or next to it', async ({ pa
 test('moving a ticket moves everything that waits for it, and nothing else', async ({ page }) => {
   const was = await before(page);
   await dragBy(page, bar('PLN-14'), 3 * DAY);
+  await expect.poll(async () => days(was['PLN-14'].start, (await ticket(page, 'PLN-14')).start)).toBe(3);
   const now = (await saved(page)).tickets;
   for (const id of ['PLN-14', 'PLN-22', 'PLN-28']) {
     expect(days(was[id].start, now[id].start), id).toBe(3);
@@ -42,6 +43,7 @@ test('moving a ticket moves everything that waits for it, and nothing else', asy
 test('a ticket can move back in time', async ({ page }) => {
   const was = await before(page);
   await dragBy(page, bar('PLN-22'), -2 * DAY);
+  await expect.poll(async () => days(was['PLN-22'].start, (await ticket(page, 'PLN-22')).start)).toBe(-2);
   const now = (await saved(page)).tickets;
   expect(days(was['PLN-22'].start, now['PLN-22'].start)).toBe(-2);
   expect(days(was['PLN-28'].start, now['PLN-28'].start)).toBe(-2);
@@ -51,6 +53,7 @@ test('a ticket can move back in time', async ({ page }) => {
 test('the right edge changes only the due date, and pushes what waits', async ({ page }) => {
   const was = await before(page);
   await dragBy(page, bar('PLN-11'), 2 * DAY, { edge: true });
+  await expect.poll(async () => days(was['PLN-11'].due, (await ticket(page, 'PLN-11')).due)).toBe(2);
   const now = (await saved(page)).tickets;
   expect(now['PLN-11'].start).toBe(was['PLN-11'].start);
   expect(days(was['PLN-11'].due, now['PLN-11'].due)).toBe(2);
@@ -60,14 +63,14 @@ test('the right edge changes only the due date, and pushes what waits', async ({
 test('a bar cannot be made shorter than one day', async ({ page }) => {
   await before(page);
   await dragBy(page, bar('PLN-17'), -20 * DAY, { edge: true });
-  const t = await ticket(page, 'PLN-17');
-  expect(t.due).toBe(t.start);
+  await expect.poll(async () => { const t = await ticket(page, 'PLN-17'); return t.due === t.start; }).toBe(true);
 });
 
 test('dragging an epic moves its tickets', async ({ page }) => {
   const was = await before(page);
   const epicWas = (await saved(page)).epics.find((e) => e.id === 'tv');
   await dragBy(page, '.g-ebar[data-id="tv"]', -2 * DAY);
+  await expect.poll(async () => days(was['PLN-9'].start, (await ticket(page, 'PLN-9')).start)).toBe(-2);
   const s = await saved(page);
   expect(days(epicWas.start, s.epics.find((e) => e.id === 'tv').start)).toBe(-2);
   expect(days(was['PLN-9'].start, s.tickets['PLN-9'].start)).toBe(-2);
@@ -85,6 +88,7 @@ test('Depends on links two tickets and moves the later one clear', async ({ page
   await page.locator('.g-ticket[data-gt="PLN-17"] .g-name').click({ button: 'right' });
   await pick(page, 'Depends on');
   await pick(page, 'PLN-9 ');
+  await expect(page.locator('.g-arrows > path')).toHaveCount(4);
   const s = await saved(page);
   expect(s.tickets['PLN-9'].links).toContainEqual({ rel: 'blocks', id: 'PLN-17' });
   expect(s.tickets['PLN-17'].start > s.tickets['PLN-9'].due).toBe(true);
@@ -145,7 +149,6 @@ test('one epic folds on its own', async ({ page }) => {
 test('Weeks zoom makes the bars narrower', async ({ page }) => {
   const wide = (await page.locator(bar('PLN-14')).boundingBox()).width;
   await page.locator('.seg button', { hasText: 'Weeks' }).click();
-  const narrow = (await page.locator(bar('PLN-14')).boundingBox()).width;
-  expect(narrow).toBeLessThan(wide / 2);
+  await expect.poll(async () => (await page.locator(bar('PLN-14')).boundingBox()).width).toBeLessThan(wide / 2);
   expect((await saved(page)).ui.zoom).toBe('weeks');
 });

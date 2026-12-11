@@ -13,6 +13,7 @@ test('swimlanes: one row per ticket with sub-tasks, and one for the rest', async
 
 test('a sub-task drags to another column of its own row', async ({ page }) => {
   await page.locator('[data-subcard="PLN-18"]').dragTo(page.locator('.cell[data-lane="PLN-11"][data-col="done"]'));
+  await expect(page.locator('.cell[data-lane="PLN-11"][data-col="done"] [data-subcard="PLN-18"]')).toHaveCount(1);
   const sub = (await ticket(page, 'PLN-11')).subs.find((s) => s.id === 'PLN-18');
   expect(sub.status).toBe('done');
   await expect(page.locator('.lane-head').nth(1)).toContainText('2 of 3 sub-tasks done');
@@ -56,8 +57,8 @@ test('columns: cards sort up and down inside a column', async ({ page }) => {
   await page.locator('[data-card="PLN-17"]').dragTo(page.locator('.col[data-col="prog"] h2'));
   await expect(page.locator('.col[data-col="prog"] [data-card]')).toHaveCount(2);
   await page.locator('[data-card="PLN-17"]').dragTo(page.locator('[data-card="PLN-14"]'), { targetPosition: { x: 30, y: 4 } });
-  const order = await page.locator('.col[data-col="prog"] [data-card]').evaluateAll((cards) => cards.map((c) => c.dataset.card));
-  expect(order).toEqual(['PLN-17', 'PLN-14']);
+  const order = () => page.locator('.col[data-col="prog"] [data-card]').evaluateAll((cards) => cards.map((c) => /** @type {HTMLElement} */ (c).dataset.card));
+  await expect.poll(order).toEqual(['PLN-17', 'PLN-14']);
 });
 
 test('columns: priority, points and assignee change on the card, and the card does not open', async ({ page }) => {
@@ -83,7 +84,7 @@ test('a click on a card opens the ticket in the sidebar, on the board', async ({
 test('the layout choice is remembered', async ({ page }) => {
   await page.locator('.seg button', { hasText: 'Columns' }).click();
   await expect(page.locator('.cols')).toHaveCount(1);
-  expect((await saved(page)).ui.lanes).toBe(false);
+  await expect.poll(async () => (await saved(page)).ui.lanes).toBe(false);
   await page.reload();
   await expect(page.locator('.cols')).toHaveCount(1);
 });
