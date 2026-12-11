@@ -52,7 +52,7 @@ In an app test, any error the page throws fails the test. Each test starts its o
 
 The installer is built on GitHub (`.github/workflows/app-release.yml`):
 
-- **A release**: set the version in `package.json`, merge, then push a tag `app-v<version>`, for example `app-v0.1.0`. The installer appears on the repo's Releases page.
+- **A release**: set the version in `package.json` and merge. Then on the repo's Releases page press "Draft a new release", type a new tag `app-v<version>` (for example `app-v0.1.1`), pick "Create new tag" and press "Publish release". A few minutes later the installer is in that release. Pushing the tag with git does the same.
 - **A try-out build**: in the Actions tab, open "App release" and press "Run workflow". The installer is kept with that run for 14 days.
 
 ## Updates
