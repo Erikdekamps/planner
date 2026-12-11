@@ -1,0 +1,27 @@
+# Planner
+
+A small task planner that lives in a repository. Backlog, board, epics, sub-tasks and comments.
+
+## Clickable mockup
+
+Open `mockups/index.html` in a browser. No install and no build step.
+
+What works in the mockup:
+
+- **Backlog page**: Board list on top, Backlog list under it. Drag rows up and down, or across the line.
+- **Right-click a row or card**: open, move, set status, add to epic, assign, copy ID, delete.
+- **Ticket panel**: click a row. Edit every field, add sub-tasks, link tickets, comment, see history.
+- **Board view**: columns or swimlanes. Drag cards and sub-tasks to change status.
+- **Epics**: filter by epic, create an epic, drag a ticket onto an epic.
+- **Board settings**: add, rename, reorder and delete columns.
+- **Create**: inline under each list, with the Create button, or with the `C` key.
+
+Keys: `C` create, `E` show or hide epics, `Esc` close.
+
+Data is saved in the browser (localStorage). Use **Board settings > Reset demo data** to start over.
+
+Files:
+
+- `mockups/index.html`: the page
+- `mockups/planner.css`: the styles
+- `mockups/planner.js`: the data and all behaviour
