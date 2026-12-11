@@ -67,6 +67,8 @@ export async function pick(page, name) {
 
 /** Drags with real mouse moves, by a number of pixels, from the middle or the right edge of an element. */
 export async function dragBy(page, selector, dx, { edge = false } = {}) {
+  // On a small screen a bar can sit outside the part of the timeline that shows; a mouse cannot grab it there.
+  await page.locator(selector).scrollIntoViewIfNeeded();
   const box = await page.locator(selector).boundingBox();
   const x = box.x + (edge ? box.width - 3 : box.width / 2);
   const y = box.y + box.height / 2;
