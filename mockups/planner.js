@@ -94,9 +94,17 @@
   function who(id) { var p = person(id); return p ? avatar(id) + ' ' + esc(p.name) : '<span class="muted">Unassigned</span>'; }
   function statusChip(id, tag) { var c = column(id); return '<' + (tag || 'span') + ' class="chip c-' + c.cat + '">' + esc(c.name) + '</' + (tag || 'span') + '>'; }
   function prio(p) {
-    var m = { High: ['#B42318', '<path d="M4 8.5l4-4 4 4M4 12.5l4-4 4 4"/>'], Medium: ['#8A5A00', '<path d="M4 6h8M4 10h8"/>'], Low: ['#4A5160', '<path d="M4 6l4 4 4-4"/>'] }[p] || ['#4A5160', ''];
+    var m = { High: ['#B42318', '<path d="M4 8.5l4-4 4 4M4 12.5l4-4 4 4"/>'], Medium: ['#8A5A00', '<path d="M4 6h8M4 10h8"/>'], Low: ['#2F5FA8', '<path d="M4 3.5l4 4 4-4M4 7.5l4 4 4-4"/>'] }[p] || ['#4A5160', ''];
     return '<svg class="pi" viewBox="0 0 16 16" role="img" aria-label="Priority: ' + esc(p) + '" style="stroke:' + m[0] + '"><title>Priority: ' + esc(p) + '</title>' + m[1] + '</svg>';
   }
+  function statusEdit(t) { var c = column(t.status); return '<button class="chip chip-btn c-' + c.cat + '" data-act="status-menu" data-id="' + t.id + '" aria-haspopup="true" aria-label="Status of ' + t.id + ': ' + esc(c.name) + '. Click to change" title="Change status">' + esc(c.name) + '</button>'; }
+  function prioEdit(t) { return '<button class="mini-btn" data-act="prio-menu" data-id="' + t.id + '" aria-haspopup="true" aria-label="Priority of ' + t.id + ': ' + esc(t.priority) + '. Click to change">' + prio(t.priority) + '</button>'; }
+  function assigneeEdit(t, withName) {
+    var pn = person(t.assignee);
+    return '<button class="mini-btn as-btn" data-act="assign-menu" data-id="' + t.id + '" aria-haspopup="true" aria-label="Assignee of ' + t.id + ': ' + (pn ? esc(pn.name) : 'nobody') + '. Click to change" title="' + (pn ? esc(pn.name) : 'Unassigned') + '. Click to change">' +
+      (pn ? avatar(t.assignee) : '<span class="av none" aria-hidden="true">+</span>') + (withName ? '<span' + (pn ? '' : ' class="muted"') + '>' + (pn ? esc(pn.name) : 'Unassigned') + '</span>' : '') + '</button>';
+  }
+  function pointsEdit(t, where) { return '<input class="pts" id="pts-' + where + '-' + t.id + '" data-points="' + t.id + '" type="number" min="0" inputmode="numeric" aria-label="Story points of ' + t.id + '" title="Story points" placeholder="-" value="' + (t.points ? esc(t.points) : '') + '">'; }
   function typeBtn(t) { return '<button class="type-btn" data-act="type-menu" data-id="' + t.id + '" aria-haspopup="true" aria-label="Type: ' + t.type + '. Click to change" title="' + t.type + '. Click to change">' + icon(t.type) + '</button>'; }
   function epicTag(id) { var e = epic(id); if (!e) return ''; var c = EPIC_COLORS[e.color % EPIC_COLORS.length]; return '<span class="tag" style="background:' + c.bg + ';color:' + c.fg + '">' + esc(e.name) + '</span>'; }
   function options(list, value) { return list.map(function (o) { var v = typeof o === 'string' ? o : o.id, n = typeof o === 'string' ? o : o.name; return '<option value="' + esc(v) + '"' + (v === value ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join(''); }
@@ -205,7 +213,7 @@
     return '<tr draggable="true" data-row="' + t.id + '" data-list="' + list + '" class="' + (S.ui.open === t.id ? 'sel' : '') + '">' +
       '<td><span class="type"><span class="grip" aria-hidden="true"></span>' + typeBtn(t) + t.type + '</span></td>' +
       '<th scope="row"><span class="id">' + t.id + '</span></th>' +
-      '<td>' + esc(t.title) + epicTag(t.epic) + '</td><td>' + (t.points || '<span class="muted">-</span>') + '</td><td>' + prio(t.priority) + '</td><td>' + statusChip(t.status) + '</td><td>' + who(t.assignee) + '</td></tr>';
+      '<td>' + esc(t.title) + epicTag(t.epic) + '</td><td>' + pointsEdit(t, 'row') + '</td><td>' + prioEdit(t) + '</td><td>' + statusEdit(t) + '</td><td>' + assigneeEdit(t, true) + '</td></tr>';
   }
   function listPanel(list, title) {
     var ids = S[list], shown = ids.filter(function (id) { return matches(ticket(id)); });
@@ -286,7 +294,7 @@
   }
   function cardHtml(t) {
     return '<div class="card" draggable="true" data-card="' + t.id + '" tabindex="0"><span>' + esc(t.title) + '</span>' + (t.epic ? '<span>' + epicTag(t.epic) + '</span>' : '') +
-      '<span class="row">' + icon(t.type) + '<span class="id">' + t.id + '</span>' + prio(t.priority) + '<span class="spacer"></span>' + (t.points ? '<span class="count">' + t.points + '</span>' : '') + avatar(t.assignee) + '</span></div>';
+      '<span class="row">' + icon(t.type) + '<span class="id">' + t.id + '</span>' + prioEdit(t) + '<span class="spacer"></span>' + pointsEdit(t, 'card') + assigneeEdit(t) + '</span></div>';
   }
   function subCard(t, s) { return '<div class="card" draggable="true" data-subcard="' + s.id + '" data-parent="' + t.id + '"><span>' + esc(s.title) + '</span><span class="row">' + icon('Sub-task') + '<span class="id">' + s.id + '</span><span class="spacer"></span>' + avatar(s.assignee) + '</span></div>'; }
   function boardView() {
@@ -301,17 +309,17 @@
       }).join('') + '</div><p class="small muted">Drag a card up or down to sort it. Drag it sideways to change its status. Click a card to open the ticket.</p></main>';
     }
     function cells(fn, attrs) { return '<div class="cells">' + S.columns.map(function (c) { return '<div class="cell" data-col="' + c.id + '"' + attrs + '>' + fn(c) + '</div>'; }).join('') + '</div>'; }
-    function lane(key, headHtml, body) {
+    function lane(key, headHtml, restHtml, body) {
       var folded = !!S.ui.folded[key];
-      return '<section class="panel"><button class="lane-head" data-act="fold" data-key="' + key + '" aria-expanded="' + (!folded) + '"><span aria-hidden="true" class="muted" style="width:12px">' + (folded ? '▸' : '▾') + '</span>' + headHtml + '</button>' + (folded ? '' : body) + '</section>';
+      return '<section class="panel"><div class="lane-head"><button class="lane-fold" data-act="fold" data-key="' + key + '" aria-expanded="' + (!folded) + '"><span aria-hidden="true" class="muted" style="width:12px">' + (folded ? '▸' : '▾') + '</span>' + headHtml + '</button>' + restHtml + '</div>' + (folded ? '' : body) + '</section>';
     }
     var withSubs = tickets.filter(function (t) { return t.subs.length; }), without = tickets.filter(function (t) { return !t.subs.length; });
     var html = withSubs.map(function (t) {
       var done = t.subs.filter(function (s) { return column(s.status).cat === 'done'; }).length;
-      return lane(t.id, icon(t.type) + '<span class="id">' + t.id + '</span><strong style="font-weight:600">' + esc(t.title) + '</strong>' + statusChip(t.status) + '<span class="spacer"></span><span class="small muted">' + done + ' of ' + t.subs.length + ' sub-tasks done</span>' + (t.points ? '<span class="count">' + t.points + '</span>' : '') + avatar(t.assignee),
+      return lane(t.id, icon(t.type) + '<span class="id">' + t.id + '</span><strong style="font-weight:600">' + esc(t.title) + '</strong>', statusEdit(t) + prioEdit(t) + '<span class="spacer"></span><span class="small muted">' + done + ' of ' + t.subs.length + ' sub-tasks done</span>' + pointsEdit(t, 'lane') + assigneeEdit(t),
         cells(function (c) { return t.subs.filter(function (s) { return s.status === c.id; }).map(function (s) { return subCard(t, s); }).join(''); }, ' data-lane="' + t.id + '"'));
     }).join('');
-    if (without.length) html += lane('_none', '<strong style="font-weight:600">Tickets without sub-tasks</strong><span class="spacer"></span><span class="small muted">' + without.length + (without.length === 1 ? ' ticket' : ' tickets') + '</span>',
+    if (without.length) html += lane('_none', '<strong style="font-weight:600">Tickets without sub-tasks</strong>', '<span class="spacer"></span><span class="small muted">' + without.length + (without.length === 1 ? ' ticket' : ' tickets') + '</span>',
       cells(function (c) { return without.filter(function (t) { return t.status === c.id; }).map(cardHtml).join(''); }, ' data-lane="_none"'));
     return '<main class="main">' + head + '<div class="scroll-x"><div class="lanes"><div class="lane-heads">' + S.columns.map(function (c) { return '<span>' + esc(c.name) + '</span>'; }).join('') + '</div>' + html + '</div></div>' +
       '<p class="small muted">A ticket with sub-tasks gets its own row. Drag a sub-task sideways to change its status. Click a row title to fold it.</p></main>';
@@ -352,7 +360,7 @@
         else if (r.epic) bars += '<button class="btn small g-add" data-act="g-add-epic" data-id="' + r.epic.id + '" style="top:' + (top + 5) + 'px;left:' + (x(now) + 6) + 'px">+ Add dates</button>';
       } else {
         var t = r.t, cat = column(t.status).cat;
-        left += '<div class="g-row g-ticket" data-gt="' + t.id + '" data-card="' + t.id + '" tabindex="0">' + icon(t.type) + '<span class="id">' + t.id + '</span><span class="g-name">' + esc(t.title) + '</span>' + avatar(t.assignee) + '</div>';
+        left += '<div class="g-row g-ticket" data-gt="' + t.id + '" data-card="' + t.id + '" tabindex="0">' + icon(t.type) + '<span class="id">' + t.id + '</span><span class="g-name">' + esc(t.title) + '</span>' + prioEdit(t) + statusEdit(t) + assigneeEdit(t) + '</div>';
         if (t.start && t.due) {
           var bx = x(t.start), bw = (diffDays(t.start, t.due) + 1) * W; pos[t.id] = { x1: bx, x2: bx + bw, y: top + ROW / 2 };
           bars += '<div class="g-bar g-tbar g-' + cat + '" data-g="t" data-gt="' + t.id + '" data-card="' + t.id + '" data-id="' + t.id + '" title="' + t.id + ' ' + esc(t.title) + ': ' + t.start + ' to ' + t.due + '" style="top:' + (top + 8) + 'px;left:' + bx + 'px;width:' + bw + 'px"><span class="g-label">' + t.id + (bw >= 150 ? ' <span class="g-title">' + esc(t.title) + '</span>' : '') + '</span><span class="g-handle" data-g-resize="1"></span></div>' +
@@ -517,7 +525,8 @@
         case 'g-all': (function () { var keys = S.epics.map(function (x) { return x.id; }).concat(['_none']), any = keys.some(function (k) { return S.ui.gFold[k]; }); keys.forEach(function (k) { S.ui.gFold[k] = !any; }); commit(); })(); break;
         case 'open': openTicket(d.id); break;
         case 'open-mode': S.settings.openIn = d.mode; commit(); break;
-        case 'status-menu': statusMenu(el, t.status, function (id) { setField(t, 'status', id); }); break;
+        case 'status-menu': (function () { var x = ticket(d.id) || t; statusMenu(el, x.status, function (id) { setField(x, 'status', id); }); })(); break;
+        case 'assign-menu': (function () { var x = ticket(d.id), b = el.getBoundingClientRect(); openMenu(b.left, b.bottom + 4, PEOPLE.map(function (pp) { return { html: '<span class="row">' + avatar(pp.id) + esc(pp.name) + '</span>', on: x.assignee === pp.id, run: function () { setField(x, 'assignee', pp.id); commit(); } }; }).concat([{ label: 'Unassigned', on: !x.assignee, run: function () { setField(x, 'assignee', ''); commit(); } }])); })(); break;
         case 'sub-status': (function () { var f = findSub(d.id); statusMenu(el, f.s.status, function (id) { if (f.s.status !== id) { log(f.t, 'changed sub-task ' + f.s.id + ' to ' + column(id).name); f.s.status = id; } }); })(); break;
         case 'sub-del': (function () { var f = findSub(d.id); f.t.subs.splice(f.i, 1); log(f.t, 'deleted sub-task ' + d.id); commit(); })(); break;
         case 'link-del': t.links.splice(Number(d.i), 1); log(t, 'removed a link'); commit(); break;
@@ -568,7 +577,8 @@
   });
   document.addEventListener('change', function (e) {
     var el = e.target, d = el.dataset, t = current();
-    if (d.f && t) { setField(t, d.f, el.value); commit(); }
+    if (d.points) { setField(ticket(d.points), 'points', el.value); commit(); }
+    else if (d.f && t) { setField(t, d.f, el.value); commit(); }
     else if (d.where && t) { moveTicket(t.id, el.value); commit(); }
     else if (d.subTitle) { var f = findSub(d.subTitle); if (f && el.value.trim()) f.s.title = el.value.trim(); commit(); }
     else if (d.colName) { var c = column(d.colName); if (el.value.trim()) c.name = el.value.trim(); commit(); }
@@ -583,7 +593,7 @@
       return;
     }
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && e.target.id === 'cm') { e.preventDefault(); e.target.form.requestSubmit(); return; }
-    if (e.key === 'Enter' && tag === 'input' && (e.target.dataset.f || e.target.dataset.subTitle || e.target.dataset.colName)) { e.target.blur(); return; }
+    if (e.key === 'Enter' && tag === 'input' && (e.target.dataset.f || e.target.dataset.points || e.target.dataset.subTitle || e.target.dataset.colName)) { e.target.blur(); return; }
     if (e.key === 'Enter' && e.target.dataset && e.target.dataset.card) { openTicket(e.target.dataset.card); return; }
     if (typing || e.ctrlKey || e.metaKey || e.altKey || T.overlay || document.getElementById('t-overlay')) return;
     if (e.key === 'c' || e.key === 'C') { e.preventDefault(); T.overlay = 'create'; T.refocus = 'c-title'; render(); }
