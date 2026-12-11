@@ -75,6 +75,10 @@ jobs:
       - name: Install
         run: npm ci
 
+      # npm does not download Electron itself any more; without this step every test would start a download of its own.
+      - name: Get Electron
+        run: npx install-electron
+
       - name: App tests
         run: ${{ matrix.run }}
 
