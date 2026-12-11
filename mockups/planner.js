@@ -1,7 +1,7 @@
 /* Planner clickable mockup. Plain JavaScript, no build step. Data lives in localStorage. */
 (function () {
   'use strict';
-  var KEY = 'planner-mockup-v1';
+  var KEY = 'planner-mockup-v2';
   var PEOPLE = [
     { id: 'me', name: 'You', av: 'ME' }, { id: 'mara', name: 'Mara', av: 'MK' },
     { id: 'jonas', name: 'Jonas', av: 'JB' }, { id: 'lin', name: 'Lin', av: 'LT' }
@@ -18,7 +18,13 @@
 
   /* ---------- data ---------- */
   function ago(days, hours) { return new Date(Date.now() - (days || 0) * DAY - (hours || 0) * 3600000).toISOString(); }
+  function iso(ms) { return new Date(ms).toISOString().slice(0, 10); }
+  function dms(d) { var p = String(d).split('-'); return Date.UTC(+p[0], +p[1] - 1, +p[2]); }
+  function today() { var n = new Date(); return iso(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate())); }
+  function addDays(d, n) { return iso(dms(d) + n * DAY); }
+  function diffDays(a, b) { return Math.round((dms(b) - dms(a)) / DAY); }
   function seed() {
+    var D = function (n) { return addDays(today(), n); };
     function t(id, type, title, points, priority, status, assignee, epic, where, extra) {
       var o = { id: id, type: type, title: title, desc: '', points: points, priority: priority, status: status, assignee: assignee,
         reporter: 'jonas', epic: epic, labels: [], start: '', due: '', where: where, subs: [], comments: [], links: [],
@@ -29,7 +35,7 @@
     var list = [
       t('PLN-14', 'Story', 'Drag rows between Backlog and Board', 5, 'High', 'prog', 'mara', 'dd', 'board', {
         desc: 'A row can be dragged from the Backlog list up into the Board list, and back. A line shows where the row will land. The same move is in the right-click menu under Move.',
-        labels: ['drag', 'ui'], start: '2026-12-07', due: '2026-12-18',
+        labels: ['drag', 'ui'], start: D(-4), due: D(6),
         subs: [{ id: 'PLN-15', title: 'Show the drop line', status: 'done', assignee: 'mara' }, { id: 'PLN-16', title: 'Keep row order after a drop', status: 'prog', assignee: 'mara' }],
         links: [{ rel: 'blocks', id: 'PLN-22' }],
         comments: [
@@ -39,27 +45,27 @@
           { id: 4, who: 'mara', at: ago(0, 1), body: 'Fixed in 7be03d1. Ready for review.' }],
         history: [{ who: 'jonas', at: ago(8), text: 'created the ticket' }, { who: 'jonas', at: ago(6), text: 'set Story point estimate to 5' }, { who: 'mara', at: ago(4), text: 'changed Status from To do to In progress' }],
         commits: [{ sha: 'a41f9c2', msg: 'PLN-14 add drop line between lists' }, { sha: '7be03d1', msg: 'PLN-14 keep row order after drop' }], branch: 'PLN-14-drag-rows' }),
-      t('PLN-11', 'Task', 'Store tickets as files in the repo', 8, 'High', 'rev', 'jonas', 'rl', 'board', {
+      t('PLN-11', 'Task', 'Store tickets as files in the repo', 8, 'High', 'rev', 'jonas', 'rl', 'board', { start: D(-6), due: D(3), links: [{ rel: 'blocks', id: 'PLN-26' }],
         subs: [{ id: 'PLN-12', title: 'Pick the file format', status: 'done', assignee: 'lin' }, { id: 'PLN-13', title: 'Write tickets on save', status: 'rev', assignee: 'jonas' }, { id: 'PLN-18', title: 'Read tickets when the app opens', status: 'todo', assignee: 'jonas' }] }),
-      t('PLN-17', 'Bug', 'Row order resets after page reload', 3, 'Medium', 'todo', 'lin', 'dd', 'board'),
-      t('PLN-9', 'Task', 'Ticket split view on the right', 5, 'Medium', 'done', 'mara', 'tv', 'board'),
-      t('PLN-21', 'Story', 'Right-click menu with Move to Board', 3, 'High', 'todo', '', 'tv', 'backlog'),
-      t('PLN-22', 'Task', 'Sort cards up and down inside a column', 5, 'Medium', 'todo', 'jonas', 'dd', 'backlog'),
+      t('PLN-17', 'Bug', 'Row order resets after page reload', 3, 'Medium', 'todo', 'lin', 'dd', 'board', { start: D(1), due: D(4) }),
+      t('PLN-9', 'Task', 'Ticket split view on the right', 5, 'Medium', 'done', 'mara', 'tv', 'board', { start: D(-12), due: D(-5) }),
+      t('PLN-21', 'Story', 'Right-click menu with Move to Board', 3, 'High', 'todo', '', 'tv', 'backlog', { start: D(2), due: D(6) }),
+      t('PLN-22', 'Task', 'Sort cards up and down inside a column', 5, 'Medium', 'todo', 'jonas', 'dd', 'backlog', { start: D(7), due: D(11), links: [{ rel: 'blocks', id: 'PLN-28' }] }),
       t('PLN-23', 'Story', 'Filter the backlog by assignee', 3, 'Low', 'todo', 'lin', '', 'backlog'),
       t('PLN-25', 'Bug', 'Story points accept negative numbers', 1, 'Low', 'todo', '', '', 'backlog'),
-      t('PLN-26', 'Task', 'Link commits to tickets by ID', 8, 'Medium', 'todo', 'mara', 'rl', 'backlog'),
-      t('PLN-28', 'Story', 'Keyboard shortcuts for moving tickets', 2, 'Low', 'todo', 'jonas', 'dd', 'backlog')
+      t('PLN-26', 'Task', 'Link commits to tickets by ID', 8, 'Medium', 'todo', 'mara', 'rl', 'backlog', { start: D(4), due: D(10) }),
+      t('PLN-28', 'Story', 'Keyboard shortcuts for moving tickets', 2, 'Low', 'todo', 'jonas', 'dd', 'backlog', { start: D(12), due: D(15) })
     ];
     var s = { next: 29, tickets: {}, board: [], backlog: [],
       columns: [{ id: 'todo', name: 'To do', cat: 'todo' }, { id: 'prog', name: 'In progress', cat: 'prog' }, { id: 'rev', name: 'In review', cat: 'prog' }, { id: 'done', name: 'Done', cat: 'done' }],
-      epics: [{ id: 'dd', name: 'Drag and drop', color: 0 }, { id: 'rl', name: 'Repo link', color: 1 }, { id: 'tv', name: 'Ticket view', color: 2 }],
-      ui: { epicsOpen: true, epic: 'all', lanes: true, folded: {}, open: null, tab: 'c', q: '' } };
+      epics: [{ id: 'dd', name: 'Drag and drop', color: 0, start: D(-4), due: D(15) }, { id: 'rl', name: 'Repo link', color: 1, start: D(-6), due: D(10) }, { id: 'tv', name: 'Ticket view', color: 2, start: D(-12), due: D(6) }],
+      ui: { epicsOpen: true, epic: 'all', lanes: true, folded: {}, gFold: {}, zoom: 'days', open: null, tab: 'c', q: '' } };
     list.forEach(function (x) { s.tickets[x.id] = x; s[x.where].push(x.id); });
     return s;
   }
   var S;
   function load() {
-    try { var raw = localStorage.getItem(KEY); if (raw) { S = JSON.parse(raw); if (S && S.tickets && S.columns) return; } } catch (e) { /* storage may be blocked */ }
+    try { var raw = localStorage.getItem(KEY); if (raw) { S = JSON.parse(raw); if (S && S.tickets && S.columns) { S.ui.gFold = S.ui.gFold || {}; S.ui.zoom = S.ui.zoom || 'days'; return; } } } catch (e) { /* storage may be blocked */ }
     S = seed();
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* keep working without storage */ } }
@@ -94,12 +100,54 @@
   function epicOptions(value) { return '<option value="">No epic</option>' + options(S.epics, value); }
   function points(cat) { return S.board.reduce(function (n, id) { var t = ticket(id); return n + (column(t.status).cat === cat ? (Number(t.points) || 0) : 0); }, 0); }
   function pills() { return '<span class="row" title="Story points on the Board">' + ['todo', 'prog', 'done'].map(function (c) { return '<span class="chip pill c-' + c + '" title="Story points ' + CATS[c].toLowerCase() + '" aria-label="' + points(c) + ' story points ' + CATS[c].toLowerCase() + '">' + points(c) + '</span>'; }).join('') + '</span>'; }
-  function route() { var h = location.hash.replace('#', ''); if (h.indexOf('ticket-') === 0) return { view: 'ticket', id: h.slice(7) }; if (h === 'board' || h === 'settings') return { view: h }; return { view: 'backlog' }; }
+  function route() { var h = location.hash.replace('#', ''); if (h.indexOf('ticket-') === 0) return { view: 'ticket', id: h.slice(7) }; if (h === 'board' || h === 'settings' || h === 'timeline') return { view: h }; return { view: 'backlog' }; }
   function toast(msg) { T.toast = msg; render(); clearTimeout(toast.t); toast.t = setTimeout(function () { T.toast = null; render(); }, 1800); }
   function matches(t) {
     var e = S.ui.epic, q = (S.ui.q || '').toLowerCase();
     if (e !== 'all' && (e === 'none' ? t.epic : t.epic !== e)) return false;
     return !q || (t.id + ' ' + t.title).toLowerCase().indexOf(q) >= 0;
+  }
+
+  /* ---------- dates and dependencies ---------- */
+  function dependents(id) {
+    var out = [], t = ticket(id);
+    if (t) t.links.forEach(function (l) { if (l.rel === 'blocks' && ticket(l.id)) out.push(l.id); });
+    for (var k in S.tickets) if (k !== id && S.tickets[k].links.some(function (l) { return l.rel === 'is blocked by' && l.id === id; }) && out.indexOf(k) < 0) out.push(k);
+    return out;
+  }
+  function dependsOn(id) {
+    var out = [], t = ticket(id);
+    if (t) t.links.forEach(function (l) { if (l.rel === 'is blocked by' && ticket(l.id)) out.push(l.id); });
+    for (var k in S.tickets) if (k !== id && S.tickets[k].links.some(function (l) { return l.rel === 'blocks' && l.id === id; }) && out.indexOf(k) < 0) out.push(k);
+    return out;
+  }
+  function after(ids, seen) { /* everything that comes after these tickets, through the dependency chain */
+    seen = seen || {};
+    ids.forEach(function (id) { dependents(id).forEach(function (d) { if (!seen[d]) { seen[d] = true; after([d], seen); } }); });
+    return seen;
+  }
+  function shiftTickets(set, days) { Object.keys(set).forEach(function (id) { var t = ticket(id); if (t && t.start && t.due) { t.start = addDays(t.start, days); t.due = addDays(t.due, days); } }); }
+  function moveTicketDates(id, days) { var set = after([id]); set[id] = true; shiftTickets(set, days); }
+  function resizeTicket(id, days) {
+    var t = ticket(id); if (!t || !t.due) return 0;
+    var due = addDays(t.due, days); if (due < t.start) due = t.start;
+    var d = diffDays(t.due, due); t.due = due;
+    var set = after([id]); delete set[id]; shiftTickets(set, d); return d;
+  }
+  function moveEpicDates(id, days) {
+    var e = epic(id); if (!e || !e.start) return;
+    e.start = addDays(e.start, days); e.due = addDays(e.due, days);
+    var own = Object.keys(S.tickets).filter(function (k) { return S.tickets[k].epic === id; }), set = after(own);
+    own.forEach(function (k) { set[k] = true; }); shiftTickets(set, days);
+  }
+  function fitEpics() { /* an epic always covers its tickets */
+    S.epics.forEach(function (e) {
+      Object.keys(S.tickets).forEach(function (k) {
+        var t = S.tickets[k]; if (t.epic !== e.id || !t.start || !t.due) return;
+        if (!e.start || t.start < e.start) e.start = t.start;
+        if (!e.due || t.due > e.due) e.due = t.due;
+      });
+    });
   }
 
   /* ---------- mutations ---------- */
@@ -133,6 +181,10 @@
     if (f === 'title' && !String(v).trim()) return;
     if (JSON.stringify(t[f]) === JSON.stringify(v)) return;
     var from = t[f]; t[f] = v;
+    if (f === 'due' && from && v && t.start) { if (v < t.start) t[f] = v = t.start; var set = after([t.id]); delete set[t.id]; shiftTickets(set, diffDays(from, v)); }
+    if (f === 'start' && v && t.due && v > t.due) t.due = v;
+    if (f === 'start' && v && !t.due) t.due = v;
+    if (f === 'due' && v && !t.start) t.start = v;
     if (f === 'desc' || f === 'title' || f === 'labels') log(t, 'changed ' + names[f]); else log(t, 'changed ' + names[f] + ' from ' + show(from) + ' to ' + show(v));
   }
 
@@ -140,7 +192,7 @@
   function header(r) {
     function a(hash, label, on) { return '<a href="#' + hash + '"' + (on ? ' class="on" aria-current="page"' : '') + '>' + label + '</a>'; }
     return '<header class="top"><div class="brand"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#3B5BDB"/><path d="M7 8h10M7 12h10M7 16h6" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>Planner <span class="repo">Erikdekamps/planner</span><span class="repo line">main</span></div>' +
-      '<nav class="nav">' + a('backlog', 'Backlog', r.view === 'backlog') + a('board', 'Board view', r.view === 'board') +
+      '<nav class="nav">' + a('backlog', 'Backlog', r.view === 'backlog') + a('board', 'Board view', r.view === 'board') + a('timeline', 'Timeline', r.view === 'timeline') +
       '<button class="btn primary" data-act="open-create" style="margin-left:8px">Create <kbd>C</kbd></button></nav>' +
       (r.view === 'backlog' ? '<label class="sr" for="q">Search tickets</label><input class="in" id="q" type="search" placeholder="Search tickets" value="' + esc(S.ui.q) + '" data-input="q" style="width:220px;height:34px">' : '') +
       '<nav class="nav" style="flex:none">' + a('settings', 'Board settings', r.view === 'settings') + '</nav>' + avatar('me', true) + '</header>';
@@ -251,6 +303,67 @@
     return '<main class="main">' + head + '<div class="scroll-x"><div class="lanes"><div class="lane-heads">' + S.columns.map(function (c) { return '<span>' + esc(c.name) + '</span>'; }).join('') + '</div>' + html + '</div></div>' +
       '<p class="small muted">A ticket with sub-tasks gets its own row. Drag a sub-task sideways to change its status. Click a row title to fold it.</p></main>';
   }
+  function dayW() { return S.ui.zoom === 'weeks' ? 12 : 28; }
+  function timelineView() {
+    var W = dayW(), ROW = 40, now = today(), rows = [], all = S.board.concat(S.backlog);
+    S.epics.forEach(function (e) {
+      var mine = all.filter(function (id) { return ticket(id).epic === e.id; });
+      rows.push({ epic: e, count: mine.length });
+      if (!S.ui.gFold[e.id]) mine.forEach(function (id) { rows.push({ t: ticket(id) }); });
+    });
+    var loose = all.filter(function (id) { return !ticket(id).epic; });
+    if (loose.length) { rows.push({ none: true, count: loose.length }); if (!S.ui.gFold._none) loose.forEach(function (id) { rows.push({ t: ticket(id) }); }); }
+    var min = addDays(now, -7), max = addDays(now, 35);
+    all.map(ticket).concat(S.epics).forEach(function (x) { if (x.start && x.start < min) min = x.start; if (x.due && x.due > max) max = x.due; });
+    min = addDays(min, -7); max = addDays(max, 14);
+    var w0 = new Date(dms(min)).getUTCDay(); min = addDays(min, -((w0 + 6) % 7)); /* start on a Monday */
+    var days = diffDays(min, max) + 1, width = days * W, x = function (d) { return diffDays(min, d) * W; };
+    T.gantt = { min: min, W: W };
+    var months = '', dayRow = '', shade = '', i, d, dt, mStart = 0, fmtM = function (ms) { return new Date(ms).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }); };
+    for (i = 0; i < days; i++) {
+      d = dms(min) + i * DAY; dt = new Date(d);
+      var dow = dt.getUTCDay(), dom = dt.getUTCDate();
+      if (dow === 0 || dow === 6) shade += '<div class="g-we" style="left:' + i * W + 'px;width:' + W + 'px"></div>';
+      if (dow === 1) shade += '<div class="g-wk" style="left:' + i * W + 'px"></div>';
+      if (S.ui.zoom === 'days') dayRow += '<span class="g-day' + (iso(d) === now ? ' now' : '') + '" style="left:' + i * W + 'px;width:' + W + 'px">' + dom + '</span>';
+      else if (dow === 1) dayRow += '<span class="g-day" style="left:' + i * W + 'px;width:' + 7 * W + 'px">' + dom + '</span>';
+      if (dom === 1 || i === days - 1) { var end = (i === days - 1 && dom !== 1) ? i + 1 : i; if (end > mStart) months += '<span class="g-month" style="left:' + mStart * W + 'px;width:' + (end - mStart) * W + 'px"><span>' + fmtM(dms(min) + mStart * DAY) + '</span></span>'; mStart = i; }
+    }
+    var left = '', bars = '', pos = {};
+    rows.forEach(function (r, n) {
+      var top = n * ROW;
+      if (r.epic || r.none) {
+        var key = r.epic ? r.epic.id : '_none', folded = !!S.ui.gFold[key], c = r.epic ? EPIC_COLORS[r.epic.color % EPIC_COLORS.length] : null;
+        left += '<button class="g-row g-epic" data-act="g-fold" data-key="' + key + '" aria-expanded="' + (!folded) + '"><span aria-hidden="true" class="muted" style="width:12px">' + (folded ? '▸' : '▾') + '</span>' + (c ? '<span class="dot" style="background:' + c.dot + '"></span>' : '<span class="dot none"></span>') + '<strong class="g-name">' + (r.epic ? esc(r.epic.name) : 'No epic') + '</strong><span class="small muted">' + r.count + '</span></button>';
+        if (r.epic && r.epic.start && r.epic.due) bars += '<div class="g-bar g-ebar" data-g="e" data-id="' + r.epic.id + '" title="' + esc(r.epic.name) + ': ' + r.epic.start + ' to ' + r.epic.due + '" style="top:' + (top + 12) + 'px;left:' + x(r.epic.start) + 'px;width:' + (diffDays(r.epic.start, r.epic.due) + 1) * W + 'px;background:' + c.bg + ';border-color:' + c.dot + ';color:' + c.fg + '"><span class="g-label">' + esc(r.epic.name) + '</span><span class="g-handle" data-g-resize="1"></span></div>';
+        else if (r.epic) bars += '<button class="btn small g-add" data-act="g-add-epic" data-id="' + r.epic.id + '" style="top:' + (top + 5) + 'px;left:' + (x(now) + 6) + 'px">+ Add dates</button>';
+      } else {
+        var t = r.t, cat = column(t.status).cat;
+        left += '<div class="g-row g-ticket" data-gt="' + t.id + '" data-card="' + t.id + '" tabindex="0">' + icon(t.type) + '<span class="id">' + t.id + '</span><span class="g-name">' + esc(t.title) + '</span>' + avatar(t.assignee) + '</div>';
+        if (t.start && t.due) {
+          var bx = x(t.start), bw = (diffDays(t.start, t.due) + 1) * W; pos[t.id] = { x1: bx, x2: bx + bw, y: top + ROW / 2 };
+          bars += '<div class="g-bar g-tbar g-' + cat + '" data-g="t" data-gt="' + t.id + '" data-card="' + t.id + '" data-id="' + t.id + '" title="' + t.id + ' ' + esc(t.title) + ': ' + t.start + ' to ' + t.due + '" style="top:' + (top + 8) + 'px;left:' + bx + 'px;width:' + bw + 'px"><span class="g-label">' + t.id + '</span><span class="g-handle" data-g-resize="1"></span></div>';
+        } else bars += '<button class="btn small g-add" data-act="g-add" data-id="' + t.id + '" style="top:' + (top + 5) + 'px;left:' + (x(now) + 6) + 'px">+ Add dates</button>';
+      }
+    });
+    var arrows = '';
+    Object.keys(pos).forEach(function (id) { dependents(id).forEach(function (dep) {
+      var a = pos[id], b = pos[dep]; if (!a || !b) return;
+      var late = b.x1 < a.x2, mid = a.y + (b.y > a.y ? 1 : -1) * ROW / 2;
+      var path = b.x1 >= a.x2 + 16 ? 'M' + a.x2 + ' ' + a.y + 'h8V' + b.y + 'H' + (b.x1 - 2) : 'M' + a.x2 + ' ' + a.y + 'h8V' + mid + 'H' + (b.x1 - 10) + 'V' + b.y + 'h8';
+      arrows += '<path d="' + path + '" class="' + (late ? 'late' : '') + '" marker-end="url(#' + (late ? 'ah-late' : 'ah') + ')"/>';
+    }); });
+    var H = rows.length * ROW;
+    return '<main class="main"><div class="row wrap" style="gap:12px"><h1 style="font-size:20px">Timeline</h1><span class="muted">' + all.length + ' tickets</span>' +
+      '<div class="seg" role="group" aria-label="Zoom"><button class="' + (S.ui.zoom === 'days' ? 'on' : '') + '" data-act="g-zoom" data-zoom="days">Days</button><button class="' + (S.ui.zoom === 'weeks' ? 'on' : '') + '" data-act="g-zoom" data-zoom="weeks">Weeks</button></div>' +
+      '<button class="btn small" data-act="g-today">Today</button><span class="spacer"></span><span class="row small muted"><span class="g-key g-todo"></span>To do<span class="g-key g-prog"></span>In progress<span class="g-key g-done"></span>Done</span></div>' +
+      '<section class="panel gantt"><div class="g-left"><div class="g-head g-corner">Epics and tickets</div>' + left + '</div>' +
+      '<div class="g-right" id="g-scroll"><div class="g-head" style="width:' + width + 'px">' + months + dayRow + '</div>' +
+      '<div class="g-body" style="width:' + width + 'px;height:' + H + 'px">' + shade + '<div class="g-now" style="left:' + (x(now) + W / 2) + 'px"></div>' +
+      rows.map(function (r, n) { return '<div class="g-line' + (r.t ? '' : ' head') + '" style="top:' + n * ROW + 'px"></div>'; }).join('') +
+      '<svg class="g-arrows" width="' + width + '" height="' + H + '" aria-hidden="true"><defs><marker id="ah" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0L8 4L0 8z" fill="#5B6270"/></marker><marker id="ah-late" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0L8 4L0 8z" fill="#B42318"/></marker></defs>' + arrows + '</svg>' + bars + '</div></div></section>' +
+      '<p class="small muted" style="line-height:1.5">Drag a bar to move it. Drag its right edge to make it longer or shorter. Everything that depends on it moves along. Drag an epic to move all its tickets. Right-click a ticket and pick Depends on to link two tickets. A red arrow means a ticket starts before the one it waits for is done.</p></main>';
+  }
   function settingsView() {
     return '<main class="main narrow"><h1 style="font-size:20px">Board settings</h1><p class="muted" style="font-size:14px;line-height:1.5;max-width:60ch">Columns show left to right in this order. Drag a row or use the arrows to reorder. Counts as decides where a column\'s story points go.</p>' +
       '<section class="panel"><div class="set-head"><span class="spacer">Column name</span><span style="width:266px">Counts as</span></div>' +
@@ -287,13 +400,15 @@
   /* ---------- render ---------- */
   var app = document.getElementById('app'), floatEl = document.getElementById('float');
   function render() {
-    var r = route(), a = document.activeElement, keep = null, side = document.querySelector('.side'), sideTop = side ? side.scrollTop : 0, y = window.scrollY;
+    var r = route(), a = document.activeElement, keep = null, side = document.querySelector('.side'), sideTop = side ? side.scrollTop : 0, y = window.scrollY, gs = document.getElementById('g-scroll'), gLeft = gs ? gs.scrollLeft : 0;
     var drafts = {}; ['cm', 'new-sub', 'in-title', 'ne'].forEach(function (id) { var n = document.getElementById(id); if (n) drafts[id] = n.value; });
     if (a && a.id && app.contains(a)) { keep = { id: a.id }; try { keep.s = a.selectionStart; keep.e = a.selectionEnd; } catch (x) { /* no caret */ } }
-    app.innerHTML = header(r) + (r.view === 'board' ? boardView() : r.view === 'settings' ? settingsView() : r.view === 'ticket' ? ticketView(r.id) : backlogView());
+    app.innerHTML = header(r) + (r.view === 'board' ? boardView() : r.view === 'timeline' ? timelineView() : r.view === 'settings' ? settingsView() : r.view === 'ticket' ? ticketView(r.id) : backlogView());
     floatEl.innerHTML = (T.overlay === 'create' ? createDialog() : '') + menuHtml() + (T.toast ? '<div class="toast" role="status">' + esc(T.toast) + '</div>' : '');
-    document.title = (r.view === 'ticket' && ticket(r.id) ? r.id + ' ' + ticket(r.id).title : { board: 'Board', settings: 'Board settings', backlog: 'Backlog' }[r.view] || 'Backlog') + ' · Planner';
+    document.title = (r.view === 'ticket' && ticket(r.id) ? r.id + ' ' + ticket(r.id).title : { board: 'Board', timeline: 'Timeline', settings: 'Board settings', backlog: 'Backlog' }[r.view] || 'Backlog') + ' · Planner';
     var ns = document.querySelector('.side'); if (ns) ns.scrollTop = sideTop;
+    var ng = document.getElementById('g-scroll');
+    if (ng) { if (T.ganttInit && gs) ng.scrollLeft = gLeft; else { ng.scrollLeft = Math.max(0, (diffDays(T.gantt.min, today()) - 6) * T.gantt.W); T.ganttInit = true; } } else T.ganttInit = false;
     window.scrollTo(0, y);
     Object.keys(drafts).forEach(function (id) { var n = document.getElementById(id); if (n && drafts[id] && !n.value) n.value = drafts[id]; });
     var target = T.refocus || (keep && keep.id); T.refocus = null;
@@ -305,7 +420,7 @@
     var menu = floatEl.querySelector('.menu');
     if (menu) { var b = menu.getBoundingClientRect(); if (b.right > innerWidth - 8) menu.style.left = Math.max(8, innerWidth - b.width - 8) + 'px'; if (b.bottom > innerHeight - 8) menu.style.top = Math.max(8, innerHeight - b.height - 8) + 'px'; }
   }
-  function commit() { save(); render(); }
+  function commit() { fitEpics(); save(); render(); }
   function current() { var r = route(); return r.view === 'ticket' ? ticket(r.id) : (r.view === 'backlog' && S.ui.open ? ticket(S.ui.open) : null); }
 
   /* ---------- menus ---------- */
@@ -325,12 +440,29 @@
         } },
         { label: 'Status', sub: true, keep: true, run: function () { openMenu(x, y, [back(root)].concat(S.columns.map(function (c) { return { label: c.name, on: t.status === c.id, run: function () { setField(t, 'status', c.id); commit(); } }; }))); } },
         { label: 'Add to epic', sub: true, keep: true, run: function () { openMenu(x, y, [back(root)].concat(S.epics.map(function (e) { return { label: e.name, on: t.epic === e.id, run: function () { setField(t, 'epic', e.id); commit(); } }; }), [{ label: 'No epic', on: !t.epic, run: function () { setField(t, 'epic', ''); commit(); } }])); } },
+        { label: 'Depends on', sub: true, keep: true, run: function () {
+          var cur = dependsOn(id);
+          openMenu(x, y, [back(root)].concat(Object.keys(S.tickets).filter(function (k) { return k !== id; }).map(function (k) {
+            return { label: k + ' ' + ticket(k).title.slice(0, 26), on: cur.indexOf(k) >= 0, run: function () { toggleDependency(id, k); commit(); } }; })));
+        } },
         { label: 'Assign to', sub: true, keep: true, run: function () { openMenu(x, y, [back(root)].concat(PEOPLE.map(function (p) { return { label: p.name, on: t.assignee === p.id, run: function () { setField(t, 'assignee', p.id); commit(); } }; }), [{ label: 'Unassigned', on: !t.assignee, run: function () { setField(t, 'assignee', ''); commit(); } }])); } }, '-',
         { label: 'Copy ticket ID', run: function () { try { navigator.clipboard.writeText(id).catch(function () {}); } catch (e) { /* clipboard may be blocked */ } toast('Copied ' + id); } },
         { label: 'Delete', danger: true, run: function () { deleteTicket(id); save(); toast('Deleted ' + id); } }
       ]);
     }
     root();
+  }
+  function toggleDependency(id, on) { /* id depends on `on` */
+    var t = ticket(id), o = ticket(on);
+    if (dependsOn(id).indexOf(on) >= 0) {
+      t.links = t.links.filter(function (l) { return !(l.rel === 'is blocked by' && l.id === on); });
+      o.links = o.links.filter(function (l) { return !(l.rel === 'blocks' && l.id === id); });
+      log(t, 'no longer depends on ' + on);
+    } else {
+      if (after([id])[on] || id === on) { toast(on + ' already comes after ' + id); return; }
+      o.links.push({ rel: 'blocks', id: id }); log(t, 'now depends on ' + on);
+      if (t.start && o.due && t.start <= o.due) moveTicketDates(id, diffDays(t.start, o.due) + 1);
+    }
   }
   function statusMenu(btn, currentId, pick) {
     var b = btn.getBoundingClientRect();
@@ -339,6 +471,7 @@
 
   /* ---------- events ---------- */
   document.addEventListener('click', function (e) {
+    if (T.noClick) { T.noClick = false; return; }
     var mi = e.target.closest('[data-menu]');
     if (mi && T.menu) { var it = T.menu.items[Number(mi.dataset.menu)]; if (!it.keep) T.menu = null; it.run(); if (!it.keep) render(); return; }
     if (T.menu && !e.target.closest('.menu')) { T.menu = null; if (!e.target.closest('[data-act]')) { render(); } }
@@ -375,7 +508,12 @@
           commit();
         })(); break;
         case 'col-move': (function () { var i = S.columns.findIndex(function (c) { return c.id === d.id; }), j = i + Number(d.d); if (j < 0 || j >= S.columns.length) return; var x = S.columns[i]; S.columns[i] = S.columns[j]; S.columns[j] = x; commit(); })(); break;
-        case 'reset': S = seed(); T.inline = null; commit(); toast('Demo data is back'); break;
+        case 'g-fold': S.ui.gFold[d.key] = !S.ui.gFold[d.key]; commit(); break;
+        case 'g-zoom': S.ui.zoom = d.zoom; T.ganttInit = false; commit(); break;
+        case 'g-today': T.ganttInit = false; render(); break;
+        case 'g-add': (function () { var x = ticket(d.id); x.start = today(); x.due = addDays(today(), 2); log(x, 'set dates'); commit(); })(); break;
+        case 'g-add-epic': (function () { var x = epic(d.id); x.start = today(); x.due = addDays(today(), 13); commit(); })(); break;
+        case 'reset': S = seed(); T.inline = null; T.ganttInit = false; commit(); toast('Demo data is back'); break;
       }
       return;
     }
@@ -386,8 +524,8 @@
     var sc = e.target.closest('[data-subcard]'); if (sc) { location.hash = 'ticket-' + sc.dataset.parent; }
   });
   document.addEventListener('contextmenu', function (e) {
-    var el = e.target.closest('[data-row], [data-card]'); if (!el) return;
-    e.preventDefault(); ticketMenu(el.dataset.row || el.dataset.card, e.clientX, e.clientY);
+    var el = e.target.closest('[data-row], [data-card], [data-gt]'); if (!el) return;
+    e.preventDefault(); ticketMenu(el.dataset.row || el.dataset.card || el.dataset.gt, e.clientX, e.clientY);
   });
   document.addEventListener('submit', function (e) {
     var f = e.target, kind = f.dataset.form; if (!kind) return;
@@ -423,7 +561,7 @@
     if (e.key === 'c' || e.key === 'C') { e.preventDefault(); T.overlay = 'create'; T.refocus = 'c-title'; render(); }
     else if ((e.key === 'e' || e.key === 'E') && route().view === 'backlog') { e.preventDefault(); S.ui.epicsOpen = !S.ui.epicsOpen; commit(); }
   });
-  window.addEventListener('hashchange', function () { T.menu = null; T.overlay = null; S.ui.tab = 'c'; window.scrollTo(0, 0); render(); });
+  window.addEventListener('hashchange', function () { T.ganttInit = false; T.menu = null; T.overlay = null; S.ui.tab = 'c'; window.scrollTo(0, 0); render(); });
 
   /* ---------- drag and drop ---------- */
   function clearMarks() { document.querySelectorAll('.drop-before, .drop-after, .over, .drop').forEach(function (n) { n.classList.remove('drop-before', 'drop-after', 'over', 'drop'); }); }
@@ -457,6 +595,38 @@
   document.addEventListener('dragover', function (e) { var t = dropTarget(e); clearMarks(); if (t) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; t.el.classList.add(t.mark); } });
   document.addEventListener('drop', function (e) { var t = dropTarget(e); if (t) { e.preventDefault(); t.run(); } T.drag = null; commit(); });
   document.addEventListener('dragend', function () { T.drag = null; clearMarks(); document.querySelectorAll('.dragging').forEach(function (n) { n.classList.remove('dragging'); }); });
+
+  /* ---------- timeline drag ---------- */
+  document.addEventListener('pointerdown', function (e) {
+    var bar = e.target.closest('[data-g]'); if (!bar || e.button !== 0) return;
+    var kind = bar.dataset.g, id = bar.dataset.id, resize = !!e.target.closest('[data-g-resize]'), W = T.gantt.W, x0 = e.clientX, w0 = bar.offsetWidth, dx = 0, moved = false;
+    var set = {}, epics = {};
+    if (kind === 't') { set = after([id]); if (resize) delete set[id]; else set[id] = true; }
+    else if (!resize) { epics[id] = true; var own = Object.keys(S.tickets).filter(function (k) { return S.tickets[k].epic === id; }); set = after(own); own.forEach(function (k) { set[k] = true; }); }
+    var els = [];
+    document.querySelectorAll('.g-bar').forEach(function (n) { if (n === bar) return; if ((n.dataset.g === 't' && set[n.dataset.id]) || (n.dataset.g === 'e' && epics[n.dataset.id])) els.push(n); });
+    var svg = document.querySelector('.g-arrows');
+    e.preventDefault();
+    function snap() { var s = Math.round(dx / W); if (resize) s = Math.max(s, 1 - Math.round(w0 / W)); return s; }
+    function mv(ev) {
+      dx = ev.clientX - x0; if (Math.abs(dx) > 3) moved = true; if (!moved) return;
+      var px = snap() * W; if (svg) svg.style.opacity = '0.15'; bar.classList.add('moving');
+      if (resize) bar.style.width = (w0 + px) + 'px'; else bar.style.transform = 'translateX(' + px + 'px)';
+      els.forEach(function (n) { n.style.transform = 'translateX(' + px + 'px)'; n.classList.add('moving'); });
+    }
+    function up() {
+      document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up);
+      var days = snap();
+      if (moved) { T.noClick = true; setTimeout(function () { T.noClick = false; }, 50); }
+      if (moved && days) {
+        if (kind === 't') { if (resize) resizeTicket(id, days); else moveTicketDates(id, days); log(ticket(id), (resize ? 'changed the due date by ' : 'moved the dates by ') + days + (Math.abs(days) === 1 ? ' day' : ' days')); }
+        else if (resize) { var ep = epic(id), due = addDays(ep.due, days); ep.due = due < ep.start ? ep.start : due; }
+        else moveEpicDates(id, days);
+      }
+      commit();
+    }
+    document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up);
+  });
 
   load(); render();
 })();

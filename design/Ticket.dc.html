@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ticket split view</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#16181D}
+a{color:#2F4AC0}a:hover{color:#1E3A9E}
+.t{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;overflow:clip;font-size:13px}
+.t th,.t td{padding:0 10px;height:42px;text-align:left;font-weight:400;border-bottom:1px solid #E6E8EC;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t thead th{height:32px;font-size:11px;font-weight:600;color:#5B6270;text-transform:uppercase;letter-spacing:.04em;background:#FAFBFC}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+.t .s{background:#EEF2FF}
+.id{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px;font-weight:500;color:#4A5160}
+.ty{display:inline-flex;align-items:center;gap:6px}
+.ic{width:16px;height:16px;border-radius:4px;stroke:#fff;stroke-width:2;fill:none;flex:none}
+.chip{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:500}
+.av{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#DDE1EA;color:#2A2F3A;font-size:11px;font-weight:600;margin-right:6px}
+.k{font-size:12px;color:#5B6270}
+.v{font-size:13px;font-weight:500}
+.ty::before{content:"";width:8px;height:14px;flex:none;background:radial-gradient(circle,#9AA1AE 1.2px,transparent 1.5px) 0 0/4px 5px;cursor:grab}
+.t .dg{opacity:.4}
+.t .dl{box-shadow:inset 0 2px 0 #3B5BDB}
+.ep{margin-left:8px;padding:1px 7px;border-radius:4px;font-size:11px;font-weight:600}
+.er{display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;min-height:40px;padding:0 10px;border:0;border-radius:6px;background:none;font:inherit;font-size:13px;color:#16181D;text-align:left}
+.sb{display:inline-flex;align-items:center;gap:8px;min-height:34px;padding:0 12px;border:0;border-radius:6px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.st-todo{background:#ECEEF2;color:#3A4050}.st-prog{background:#DCE6FF;color:#1E3A9E}.st-rev{background:#FFE8CC;color:#7A3E00}.st-done{background:#D8F0E0;color:#14532D}
+.mi{display:flex;justify-content:space-between;align-items:center;width:100%;box-sizing:border-box;padding:8px 12px;border:0;background:none;font:inherit;font-size:13px;color:#16181D;text-align:left;border-radius:6px;cursor:pointer}
+.mi:hover{background:#F3F4F7}
+.tab{min-height:30px;padding:0 10px;border:0;border-radius:6px;background:none;color:#4A5160;font:inherit;font-size:12px;font-weight:500;cursor:pointer}
+.tab.on{background:#EEF2FF;color:#1E3A9E;font-weight:600}
+button{cursor:pointer}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #F3F4F7; display: flex; flex-direction: column">
+<dc-import name="Header" active="backlog" hint-size="100%,54px"></dc-import>
+<div style="flex: 1; display: flex; flex-wrap: wrap; align-items: stretch">
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px; padding: 24px; box-sizing: border-box">
+<section style="background: #FFFFFF; border: 1px solid #E6E8EC; border-radius: 10px; overflow: hidden">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #E6E8EC">
+<h1 style="margin: 0; font-size: 15px; font-weight: 700">Board</h1>
+<span class="chip" style="background: #ECEEF2; color: #3A4050">4 tickets</span>
+<span style="flex: 1"></span>
+<span class="chip" style="background: #DDE1EA; color: #2A2F3A; font-weight: 600" title="Story points to do" aria-label="3 story points to do">3</span>
+<span class="chip" style="background: #DCE6FF; color: #1E3A9E; font-weight: 600" title="Story points in progress" aria-label="13 story points in progress">13</span>
+<span class="chip" style="background: #D8F0E0; color: #14532D; font-weight: 600" title="Story points done" aria-label="5 story points done">5</span>
+</div>
+<div style="overflow-x: auto">
+<table class="t" style="min-width: 780px">
+<thead><tr>
+<th scope="col" style="width: 11%">Type</th>
+<th scope="col" style="width: 10%">ID</th>
+<th scope="col" style="width: 31%">Description</th>
+<th scope="col" style="width: 8%">Points</th>
+<th scope="col" style="width: 12%">Priority</th>
+<th scope="col" style="width: 14%">Status</th>
+<th scope="col" style="width: 14%">Assignee</th>
+</tr></thead>
+<tbody>
+<tr><td class="s"><span class="ty"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true" style="background: #2F7D4F"><path d="M5 4h6v8l-3-2-3 2z"></path></svg>Story</span></td><th scope="row" class="s"><span class="id">PLN-14</span></th><td class="s" style="font-weight: 600">Drag rows between Backlog and Board<span class="ep" style="background: #EBE3FB; color: #4A2A8A">Drag and drop</span></td><td class="s">5</td><td class="s" style="color: #B42318; font-weight: 600">↑ High</td><td class="s"><span class="chip" style="background: #DCE6FF; color: #1E3A9E">In progress</span></td><td class="s"><span class="av">MK</span>Mara</td></tr>
+<tr><td><span class="ty"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true" style="background: #3B5BDB"><path d="M4 8l3 3 5-6"></path></svg>Task</span></td><th scope="row"><span class="id">PLN-11</span></th><td>Store tickets as files in the repo<span class="ep" style="background: #D5F0EE; color: #0F5A55">Repo link</span></td><td>8</td><td style="color: #B42318; font-weight: 600">↑ High</td><td><span class="chip" style="background: #FFE8CC; color: #7A3E00">In review</span></td><td><span class="av">JB</span>Jonas</td></tr>
+<tr><td><span class="ty"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true" style="background: #C2410C"><circle cx="8" cy="8" r="3"></circle></svg>Bug</span></td><th scope="row"><span class="id">PLN-17</span></th><td>Row order resets after page reload<span class="ep" style="background: #EBE3FB; color: #4A2A8A">Drag and drop</span></td><td>3</td><td style="color: #8A5A00; font-weight: 600">→ Medium</td><td><span class="chip" style="background: #ECEEF2; color: #3A4050">To do</span></td><td><span class="av">LT</span>Lin</td></tr>
+<tr><td><span class="ty"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true" style="background: #3B5BDB"><path d="M4 8l3 3 5-6"></path></svg>Task</span></td><th scope="row"><span class="id">PLN-9</span></th><td>Ticket split view on the right<span class="ep" style="background: #FBE0EC; color: #8A1F4D">Ticket view</span></td><td>5</td><td style="color: #8A5A00; font-weight: 600">→ Medium</td><td><span class="chip" style="background: #D8F0E0; color: #14532D">Done</span></td><td><span class="av">MK</span>Mara</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section style="background: #FFFFFF; border: 1px solid #E6E8EC; border-radius: 10px; overflow: hidden">
+<div style="display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #E6E8EC">
+<h2 style="margin: 0; font-size: 15px; font-weight: 700">Backlog</h2>
+<span class="chip" style="background: #ECEEF2; color: #3A4050">6 tickets</span>
+</div>
+<div style="overflow-x: auto">
+<table class="t" style="min-width: 780px">
+<thead><tr>
+<th scope="col" style="width: 11%">Type</th>
+<th scope="col" style="width: 10%">ID</th>
+<th scope="col" style="width: 31%">Description</th>
+<th scope="col" style="width: 8%">Points</th>
+<th scope="col" style="width: 12%">Priority</th>
+<th scope="col" style="width: 14%">Status</th>
+<th scope="col" style="width: 14%">Assignee</th>
+</tr></thead>
+<tbody>
+<tr><td><span class="ty"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true" style="background: #2F7D4F"><path d="M5 4h6v8l-3-2-3 2z"></path></svg>Story</span></td><th scope="row"><span class="id">PLN-21</span></th><td>Right-click menu with Move to Board<span class="ep" style="background: #FBE0EC; color: #8A1F4D">Ticket view</span></td><td>3</td><td style="color: #B42318; font-weight: 600">↑ High</td><td><span class="chip" style="background: #ECEEF2; color: #3A4050">To do</span></td><td style="color: #5B6270">Unassigned</td></tr>
+<tr><td><span class="ty"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true" style="background: #3B5BDB"><path d="M4 8l3 3 5-6"></path></svg>Task</span></td><th scope="row"><span class="id">PLN-22</span></th><td>Sort cards up and down inside a column<span class="ep" style="background: #EBE3FB; color: #4A2A8A">Drag and drop</span></td><td>5</td><td style="color: #8A5A00; font-weight: 600">→ Medium</td><td><span class="chip" style="background: #ECEEF2; color: #3A4050">To do</span></td><td><span class="av">JB</span>Jonas</td></tr>
+<tr><td><span class="ty"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true" style="background: #2F7D4F"><path d="M5 4h6v8l-3-2-3 2z"></path></svg>Story</span></td><th scope="row"><span class="id">PLN-23</span></th><td>Filter the backlog by assignee</td><td>3</td><td style="color: #4A5160; font-weight: 600">↓ Low</td><td><span class="chip" style="background: #ECEEF2; color: #3A4050">To do</span></td><td><span class="av">LT</span>Lin</td></tr>
+<tr><td><span class="ty"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true" style="background: #C2410C"><circle cx="8" cy="8" r="3"></circle></svg>Bug</span></td><th scope="row"><span class="id">PLN-25</span></th><td>Story points accept negative numbers</td><td>1</td><td style="color: #4A5160; font-weight: 600">↓ Low</td><td><span class="chip" style="background: #ECEEF2; color: #3A4050">To do</span></td><td style="color: #5B6270">Unassigned</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+</main>
+<aside style="flex: 1 1 400px; max-width: 100%; box-sizing: border-box; background: #FFFFFF; border-left: 1px solid #E6E8EC; padding: 24px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; align-items: center; gap: 8px">
+<span class="ty" style="font-size: 13px"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true" style="background: #2F7D4F"><path d="M5 4h6v8l-3-2-3 2z"></path></svg>Story</span>
+<span class="id">PLN-14</span>
+<span style="flex: 1"></span>
+<a href="Detail.dc.html" style="font-size: 12px; font-weight: 500">Open full screen</a>
+<a href="Main.dc.html" aria-label="Close ticket" style="display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: -10px; border-radius: 6px; color: #4A5160"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"></path></svg></a>
+</div>
+<h2 style="margin: 0; font-size: 20px; font-weight: 700; line-height: 1.3; text-wrap: balance">Drag rows between Backlog and Board</h2>
+<div style="position: relative">
+<button type="button" class="{{ statusCls }}" onClick="{{ toggleStatus }}" aria-haspopup="true">{{ status }} <span aria-hidden="true">▾</span></button>
+<sc-if value="{{ statusOpen }}" hint-placeholder-val="{{ false }}"><div style="position: absolute; top: 38px; left: 0; z-index: 5; width: 180px; padding: 4px; background: #FFFFFF; border: 1px solid #D5D9E0; border-radius: 8px; box-shadow: 0 8px 24px rgba(22,24,29,.16)">
+<sc-for list="{{ statuses }}" as="o" hint-placeholder-count="4"><button type="button" class="mi" onClick="{{ o.pick }}">{{ o.name }}</button></sc-for>
+</div></sc-if>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h3 style="margin: 0; font-size: 13px; font-weight: 700">Description</h3>
+<p style="margin: 0; font-size: 14px; line-height: 1.55; color: #2A2F3A">A row can be dragged from the Backlog list up into the Board list, and back. A line shows where the row will land. The same move is in the right-click menu under Move.</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; align-items: center; gap: 8px"><h3 style="margin: 0; font-size: 13px; font-weight: 700; flex: 1">Sub-tasks <span style="font-weight: 500; color: #5B6270">{{ subDone }}</span></h3><button type="button" onClick="{{ addSub }}" style="min-height: 32px; padding: 0 10px; border: 1px solid #D5D9E0; border-radius: 6px; background: #fff; font: inherit; font-size: 12px; font-weight: 600; color: #16181D">+ Add sub-task</button></div>
+<sc-for list="{{ subs }}" as="u" hint-placeholder-count="2"><div style="display: flex; align-items: center; gap: 10px; min-height: 36px; font-size: 13px"><svg class="ic" viewBox="0 0 16 16" role="img" aria-label="Sub-task" style="background: #0E7490"><path d="M5 4v5h6M9 7l2 2-2 2"></path></svg><span class="id">{{ u.id }}</span><span style="flex: 1; min-width: 0">{{ u.title }}</span><button type="button" class="{{ u.cls }}" onClick="{{ u.next }}" title="Click to change status" style="border: 0; font-family: inherit; min-height: 24px">{{ u.label }}</button></div></sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h3 style="margin: 0; font-size: 13px; font-weight: 700">Linked tickets</h3>
+<div style="display: flex; align-items: center; gap: 10px; min-height: 32px; font-size: 13px"><span style="color: #5B6270">blocks</span><span class="id">PLN-22</span><span style="flex: 1; min-width: 0">Sort cards up and down inside a column</span></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h3 style="margin: 0; font-size: 13px; font-weight: 700">Attachments <span style="font-weight: 500; color: #5B6270">1</span></h3>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 13px"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="#4A5160" stroke-width="1.6" stroke-linecap="round"><path d="M11 5.5l-5 5a1.8 1.8 0 002.5 2.5l5-5a3 3 0 00-4.3-4.3l-5 5"></path></svg><span>drop-line-sketch.png</span><span style="color: #5B6270; font-size: 12px">84 KB</span></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px; padding: 16px; background: #FAFBFC; border: 1px solid #E6E8EC; border-radius: 8px">
+<h3 style="margin: 0; font-size: 13px; font-weight: 700">Details</h3>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0"><span class="k">Assignee</span><span class="v"><span class="av">MK</span>Mara</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0"><span class="k">Reporter</span><span class="v"><span class="av">JB</span>Jonas</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0"><span class="k">Priority</span><span class="v"><span style="color: #B42318; font-weight: 600">↑ High</span></span></div>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0"><span class="k">Story point estimate</span><span class="v">5</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0"><span class="k">Parent epic</span><span class="v"><span class="ep" style="background: #EBE3FB; color: #4A2A8A; margin-left: 0">Drag and drop</span></span></div>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0"><span class="k">Labels</span><span class="v"><span class="chip" style="background: #ECEEF2; color: #3A4050; border-radius: 4px; margin-right: 4px">drag</span><span class="chip" style="background: #ECEEF2; color: #3A4050; border-radius: 4px; margin-right: 4px">ui</span></span></div>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0"><span class="k">Start date</span><span class="v">7 Dec 2026</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0"><span class="k">Due date</span><span class="v">18 Dec 2026</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0"><span class="k">Lives in</span><span class="v">Board</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0"><span class="k">Branch</span><span class="v"><span class="id">PLN-14-drag-rows</span></span></div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h3 style="margin: 0; font-size: 13px; font-weight: 700">Commits</h3>
+<div style="display: flex; gap: 10px; font-size: 13px"><span class="id" style="color: #2F4AC0">a41f9c2</span><span>PLN-14 add drop line between lists</span></div>
+<div style="display: flex; gap: 10px; font-size: 13px"><span class="id" style="color: #2F4AC0">7be03d1</span><span>PLN-14 keep row order after drop</span></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; align-items: center; gap: 4px"><h3 style="margin: 0; font-size: 13px; font-weight: 700; flex: 1">Activity</h3>
+<button type="button" class="{{ tabC }}" onClick="{{ pickC }}">Comments {{ count }}</button>
+<button type="button" class="{{ tabH }}" onClick="{{ pickH }}">History</button></div>
+<sc-if value="{{ showC }}" hint-placeholder-val="{{ true }}"><div style="display: flex; gap: 12px; align-items: flex-start">
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<label for="cm" style="position: absolute; left: -9999px">Write a comment</label>
+<textarea id="cm" ref="{{ setCm }}" rows="2" placeholder="Write a comment" style="width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #D5D9E0; border-radius: 8px; background: #fff; font: inherit; font-size: 14px; line-height: 1.5; resize: vertical"></textarea>
+<div style="display: flex; align-items: center; gap: 12px"><span style="flex: 1; font-size: 12px; color: #5B6270">Ctrl + Enter to send</span><button type="button" onClick="{{ send }}" style="min-height: 34px; padding: 0 14px; border: 0; border-radius: 6px; background: #3B5BDB; color: #fff; font: inherit; font-size: 13px; font-weight: 600">Comment</button></div>
+</div>
+</div>
+<sc-for list="{{ comments }}" as="c" hint-placeholder-count="4"><dc-import name="Comment" item="{{ c }}" hint-size="100%,96px"></dc-import></sc-for></sc-if>
+<sc-if value="{{ showH }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 10px; font-size: 13px; line-height: 1.45; color: #2A2F3A">
+<div><strong>Mara</strong> changed Status from To do to In progress <span style="color: #5B6270; font-size: 12px">4 days ago</span></div>
+<div><strong>Jonas</strong> set Story point estimate to 5 <span style="color: #5B6270; font-size: 12px">6 days ago</span></div>
+<div><strong>Jonas</strong> created the ticket <span style="color: #5B6270; font-size: 12px">3 Dec 2026</span></div>
+</div></sc-if>
+</div>
+<p style="margin: 0; font-size: 12px; color: #5B6270">Created 3 Dec 2026 · Updated 1 day ago</p>
+</aside>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1360,"height":1320}}'>
+class Component extends DCLogic {
+state = { status: 1, statusOpen: false, tab: 'c', n: 29,
+subs: [{ id: 'PLN-15', title: 'Show the drop line', st: 3 }, { id: 'PLN-16', title: 'Keep row order after a drop', st: 1 }],
+comments: [
+{ id: 1, av: 'JB', name: 'Jonas', when: '2 days ago', body: 'Should the drop line also show inside the same list, or only between Board and Backlog?' },
+{ id: 2, av: 'MK', name: 'Mara', when: '1 day ago', body: 'Yes. Same line for sorting and for moving. One rule is easier to learn.', indent: true },
+{ id: 3, av: 'LT', name: 'Lin', when: '5 hours ago', body: 'Tested on the branch. The order is kept after a reload now. One thing left: the line flickers when I drag fast.' },
+{ id: 4, av: 'MK', name: 'Mara', when: '1 hour ago', body: 'Fixed in 7be03d1. Ready for review.' }] };
+setCm = (el) => { this.cm = el; };
+send = () => {
+const v = this.cm ? this.cm.value.trim() : '';
+if (!v) { if (this.cm) this.cm.focus(); return; }
+this.cm.value = '';
+this.setState({ tab: 'c', comments: this.state.comments.concat([{ id: Date.now(), av: 'ME', name: 'You', when: 'just now', body: v, mine: true }]) });
+};
+renderVals() {
+const ST = [['To do', 'st-todo'], ['In progress', 'st-prog'], ['In review', 'st-rev'], ['Done', 'st-done']];
+const s = this.state;
+const done = s.subs.filter((u) => u.st === 3).length;
+return {
+status: ST[s.status][0], statusCls: 'sb ' + ST[s.status][1], statusOpen: s.statusOpen,
+toggleStatus: () => this.setState({ statusOpen: !this.state.statusOpen }),
+statuses: ST.map((x, i) => ({ name: x[0], pick: () => this.setState({ status: i, statusOpen: false }) })),
+subs: s.subs.map((u) => ({ ...u, label: ST[u.st][0], cls: 'chip ' + ST[u.st][1], next: () => this.setState({ subs: this.state.subs.map((x) => x.id === u.id ? { ...x, st: (x.st + 1) % 4 } : x) }) })),
+subDone: done + ' of ' + s.subs.length + ' done',
+addSub: () => this.setState({ n: s.n + 1, subs: s.subs.concat([{ id: 'PLN-' + s.n, title: 'New sub-task', st: 0 }]) }),
+comments: s.comments.map((c) => ({ ...c,
+onReply: () => { if (this.cm) { this.cm.value = '@' + c.name + ' '; this.cm.focus(); } },
+onDelete: () => this.setState({ comments: this.state.comments.filter((x) => x.id !== c.id) }) })),
+count: s.comments.length,
+showC: s.tab === 'c', showH: s.tab === 'h',
+tabC: s.tab === 'c' ? 'tab on' : 'tab', tabH: s.tab === 'h' ? 'tab on' : 'tab',
+pickC: () => this.setState({ tab: 'c' }), pickH: () => this.setState({ tab: 'h' }),
+toggleH: () => this.setState({ tab: this.state.tab === 'h' ? 'c' : 'h' }),
+setCm: this.setCm, send: this.send
+};
+}
+}
+</script>
+</body>
+</html>
