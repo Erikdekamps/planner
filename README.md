@@ -12,7 +12,7 @@ What works in the mockup:
 
 - **Backlog page**: Board list on top, Backlog list under it. Drag rows up and down, or across the line.
 - **Right-click a row or card**: open, move, set status, add to epic, assign, copy ID, delete.
-- **Ticket panel**: click a row. Edit every field, add sub-tasks, link tickets, comment, see history.
+- **Ticket panel**: click a row. Edit every field, add sub-tasks, link tickets, comment, see history. The description and comments are Markdown, written with an editor bar. A checkbox in the description is checked with one click.
 - **Board view**: columns or swimlanes. Drag cards and sub-tasks to change status.
 - **Timeline**: a Gantt chart. Tickets and epics have a start and a due date. Drag a bar to move it, drag its right edge to resize it. Tickets can depend on each other. Move one and everything after it moves too.
 - **Epics**: filter by epic, create an epic, drag a ticket onto an epic.

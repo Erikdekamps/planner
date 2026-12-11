@@ -3,6 +3,7 @@
 #   checks          lint > types > unit tests, one after the other. When one fails, nothing after it runs.
 #   app (linux)     the real Electron app, clicked through by Playwright, on a big and on a small screen
 #   app (windows)   the same tests on Windows, because Windows is where the app is used
+#   mockup          the clickable mockup (mockups/) in Chromium, so its own copy of the screens keeps working
 name: App tests
 
 on:
@@ -45,6 +46,29 @@ jobs:
 
       - name: Unit tests
         run: npm test
+
+  mockup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Get Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Mockup tests
+        run: npm run test:mockup
 
   app:
     timeout-minutes: 20

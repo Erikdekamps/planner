@@ -1,5 +1,13 @@
 import { test, expect, ticket, pick } from './fixtures.js';
 
+/**
+ * Selects the characters from a to b in a text field.
+ * @param {import('@playwright/test').Locator} field
+ * @param {number} a
+ * @param {number} b
+ */
+const select = (field, a, b) => field.evaluate((el, [x, y]) => /** @type {HTMLTextAreaElement} */ (el).setSelectionRange(x, y), [a, b]);
+
 test.beforeEach(async ({ page }) => {
   await page.locator('tr[data-row="PLN-14"] td:nth-child(3)').click();
   await page.locator('.side').waitFor();
@@ -15,12 +23,168 @@ test('a long title wraps onto more lines, so none of it is cut off', async ({ pa
 });
 
 test('the description is plain text with no box around it until you point at it', async ({ page }) => {
-  const border = () => page.locator('.side #f-desc').evaluate((el) => getComputedStyle(el).borderTopColor);
+  const view = page.locator('.side .md-view');
   await page.mouse.move(0, 0);
-  expect(await border()).toBe('rgba(0, 0, 0, 0)');
-  const text = await page.locator('.side #f-desc').evaluate((el) => el.getBoundingClientRect().left + parseFloat(getComputedStyle(el).paddingLeft));
-  const head = await page.locator('.side label[for="f-desc"]').evaluate((el) => el.getBoundingClientRect().left);
+  expect(await view.evaluate((el) => getComputedStyle(el).borderTopColor)).toBe('rgba(0, 0, 0, 0)');
+  const text = await view.evaluate((el) => el.getBoundingClientRect().left + parseFloat(getComputedStyle(el).paddingLeft));
+  const head = await page.locator('.side .sect h3', { hasText: 'Description' }).evaluate((el) => el.getBoundingClientRect().left);
   expect(Math.abs(text - head)).toBeLessThanOrEqual(1); // the text starts under its heading
+});
+
+test('the description shows Markdown, and is written with an editor bar', async ({ page }) => {
+  await page.locator('.side [data-act="desc-edit"]', { hasText: 'Edit' }).click();
+  const box = page.locator('.side #f-desc');
+  await expect(box).toBeFocused();
+  await expect(page.locator('.side .md-bar[aria-controls="f-desc"] button')).toHaveCount(10);
+  await box.fill('Done when:');
+  await box.press('Enter');
+  await page.locator('.side [data-md="task"][data-for="f-desc"]').click(); // the bar keeps the cursor in the text
+  await box.pressSequentially('the row lands');
+  await box.press('Enter'); // Enter in a list starts the next item
+  await box.pressSequentially('the order is kept');
+  await box.press('Control+a');
+  await expect(box).toHaveValue('Done when:\n- [ ] the row lands\n- [ ] the order is kept');
+  await box.press('End');
+  await box.press('Enter');
+  await box.press('Enter'); // Enter on an empty item ends the list
+  await box.pressSequentially('A ');
+  await box.press('Control+b');
+  await box.pressSequentially('big');
+  await expect(box).toHaveValue('Done when:\n- [ ] the row lands\n- [ ] the order is kept\n\nA **big**');
+  await page.locator('.side [data-act="desc-save"]').click();
+  await expect(page.locator('.side #f-desc')).toHaveCount(0);
+  await expect(page.locator('.side .md-view li.task')).toHaveCount(2);
+  await expect(page.locator('.side .md-view strong')).toHaveText('big');
+  await expect.poll(async () => (await ticket(page, 'PLN-14')).desc).toBe('Done when:\n- [ ] the row lands\n- [ ] the order is kept\n\nA **big**');
+});
+
+test('every button of the editor bar works on the selection, and a second press takes it off', async ({ page }) => {
+  await page.locator('.side .md-view').click();
+  const box = page.locator('.side #f-desc');
+  const press = (what) => page.locator(`.side [data-md="${what}"][data-for="f-desc"]`).click();
+  const cases = [
+    ['heading', 'word', '## word'],
+    ['bold', 'word', '**word**'],
+    ['italic', 'word', '_word_'],
+    ['strike', 'word', '~~word~~'],
+    ['bullet', 'word', '- word'],
+    ['number', 'word', '1. word'],
+    ['task', 'word', '- [ ] word'],
+    ['code', 'word', '`word`'],
+    ['quote', 'word', '> word'],
+  ];
+  for (const [what, before, after] of cases) {
+    await box.fill(before);
+    await box.press('Control+a');
+    await press(what);
+    await expect(box, what).toHaveValue(after);
+    await expect(box, what).toBeFocused(); // the cursor stays in the text
+    const at = (await box.inputValue()).indexOf('word');
+    if (what === 'bold' || what === 'italic' || what === 'strike' || what === 'code') await select(box, at, at + 4);
+    else await box.press('Control+a');
+    await press(what);
+    await expect(box, what + ' again').toHaveValue(before);
+  }
+  await box.fill('see docs');
+  await select(box, 4, 8);
+  await press('link');
+  await expect(box).toHaveValue('see [docs](https://)');
+  await box.pressSequentially('example.com'); // the address part is selected, so typing replaces it
+  await expect(box).toHaveValue('see [docs](example.com)');
+});
+
+test('Ctrl+B, Ctrl+I and Ctrl+K work in the text, and Ctrl+Z undoes them', async ({ page }) => {
+  await page.locator('#cm').fill('one two three');
+  await select(page.locator('#cm'), 0, 3);
+  await page.locator('#cm').press('Control+b');
+  await expect(page.locator('#cm')).toHaveValue('**one** two three');
+  await select(page.locator('#cm'), 8, 11);
+  await page.locator('#cm').press('Control+i');
+  await expect(page.locator('#cm')).toHaveValue('**one** _two_ three');
+  await select(page.locator('#cm'), 14, 19);
+  await page.locator('#cm').press('Control+k');
+  await expect(page.locator('#cm')).toHaveValue('**one** _two_ [three](https://)');
+  await page.locator('#cm').press('Control+z');
+  await expect(page.locator('#cm')).toHaveValue('**one** _two_ three');
+  await page.locator('#cm').press('Control+z');
+  await expect(page.locator('#cm')).toHaveValue('**one** two three');
+});
+
+test('the editor bar is one tab stop, and the arrow keys move along it', async ({ page }) => {
+  const bar = page.locator('form[data-form="comment"] .md-bar');
+  await expect(bar.locator('button[tabindex="0"]')).toHaveCount(1);
+  const focused = () => page.evaluate(() => /** @type {HTMLElement} */ (document.activeElement).dataset.md);
+  await bar.locator('button').first().focus();
+  await page.keyboard.press('ArrowRight');
+  expect(await focused()).toBe('bold');
+  await page.keyboard.press('End');
+  expect(await focused()).toBe('quote');
+  await page.keyboard.press('ArrowRight'); // past the end goes round to the start
+  expect(await focused()).toBe('heading');
+  await page.keyboard.press('ArrowLeft');
+  expect(await focused()).toBe('quote');
+  await expect(bar.locator('button[tabindex="0"]')).toHaveAttribute('data-md', 'quote'); // Tab comes back to the same button
+  await page.locator('#cm').fill('x');
+  await page.locator('#cm').press('Control+a');
+  await page.locator('#cm').press('Shift+Tab');
+  expect(await focused()).toBe('quote');
+  await page.keyboard.press('Enter'); // a key press on a button works like a click
+  await expect(page.locator('#cm')).toHaveValue('> x');
+});
+
+test('Escape keeps the description that was typed', async ({ page }) => {
+  await page.locator('.side .md-view').click();
+  await page.locator('.side #f-desc').fill('kept with **Escape**');
+  await page.locator('.side #f-desc').press('Escape');
+  await expect(page.locator('.side #f-desc')).toHaveCount(0);
+  await expect(page.locator('.side .md-view strong')).toHaveText('Escape');
+  await expect(page.locator('.side')).toHaveCount(1); // Escape in the text does not close the ticket
+  await expect.poll(async () => (await ticket(page, 'PLN-14'))?.desc).toBe('kept with **Escape**');
+});
+
+test('a checkbox in the description is checked with one click, without opening the editor', async ({ page }) => {
+  await page.locator('.side .md-view').click();
+  await page.locator('.side #f-desc').fill('- [ ] one\n- [ ] two');
+  await page.locator('.side #f-desc').press('Control+Enter');
+  await page.locator('.side .md-view input[type=checkbox]').nth(1).click();
+  await expect(page.locator('.side #f-desc')).toHaveCount(0);
+  await expect(page.locator('.side .md-view input[type=checkbox]').nth(1)).toBeChecked();
+  await expect.poll(async () => (await ticket(page, 'PLN-14')).desc).toBe('- [ ] one\n- [x] two');
+});
+
+test('Cancel drops the change, and a change is kept when another ticket opens', async ({ page }) => {
+  const before = (await ticket(page, 'PLN-14'))?.desc;
+  await page.locator('.side .md-view').click();
+  await page.locator('.side #f-desc').fill('thrown away');
+  await page.locator('.side [data-act="desc-cancel"]').click();
+  await expect(page.locator('.side .md-view')).not.toContainText('thrown away');
+  if (before !== undefined) expect((await ticket(page, 'PLN-14')).desc).toBe(before);
+  await page.locator('.side .md-view').click();
+  await page.locator('.side #f-desc').fill('kept');
+  await page.locator('tr[data-row="PLN-11"] td:nth-child(3)').click();
+  await expect(page.locator('.side #f-title')).toHaveValue('Store tickets as files in the repo');
+  await expect.poll(async () => (await ticket(page, 'PLN-14'))?.desc).toBe('kept');
+});
+
+test('a comment is written with the editor bar and shows its Markdown', async ({ page }) => {
+  await page.locator('#cm').fill('looks ');
+  await page.locator('form[data-form="comment"] [data-md="code"]').click();
+  await expect(page.locator('#cm')).toHaveValue('looks `code`');
+  await page.locator('#cm').press('End');
+  await page.locator('#cm').pressSequentially(' [docs](https://example.com/a)');
+  await page.locator('#cm').press('Control+Enter');
+  const last = page.locator('.comments article').last();
+  await expect(last.locator('.md-body code')).toHaveText('code');
+  await expect(last.locator('.md-body a')).toHaveAttribute('href', 'https://example.com/a');
+});
+
+test('Markdown in a comment cannot put HTML on the page', async ({ page }) => {
+  await page.locator('#cm').fill('<img src=x onerror="document.title=1"> [x](javascript:document.title=1)');
+  await page.locator('#cm').press('Control+Enter');
+  const last = page.locator('.comments article').last();
+  await expect(last).toContainText('<img src=x');
+  await expect(last.locator('img, a')).toHaveCount(0);
+  await expect(page).not.toHaveTitle('1');
 });
 
 test('the edge of the ticket panel drags to make it wider or narrower, and the width is kept', async ({ page }) => {
