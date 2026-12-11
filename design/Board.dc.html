@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Board view</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#16181D}
+a{color:#2F4AC0}a:hover{color:#1E3A9E}
+.id{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px;font-weight:500;color:#4A5160}
+.ic{width:16px;height:16px;border-radius:4px;stroke:#fff;stroke-width:2;fill:none;flex:none}
+.chip{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:500}
+.av{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#DDE1EA;color:#2A2F3A;font-size:11px;font-weight:600}
+.col{flex:1 1 240px;min-width:0;display:flex;flex-direction:column;gap:10px;padding:12px;background:#E9ECF1;border-radius:10px;min-height:320px;box-sizing:border-box}
+.card{display:flex;flex-direction:column;gap:12px;padding:12px;background:#FFFFFF;border:1px solid #E6E8EC;border-radius:8px;font-size:13px;line-height:1.4;color:#16181D;text-decoration:none}
+.meta{display:flex;align-items:center;gap:8px}
+.pt{padding:1px 7px;border-radius:999px;background:#ECEEF2;color:#3A4050;font-size:12px;font-weight:600}
+.seg{min-height:32px;padding:0 12px;border:1px solid #D5D9E0;background:#fff;color:#4A5160;font:inherit;font-size:13px;font-weight:500;cursor:pointer}
+.seg.on{background:#EEF2FF;border-color:#3B5BDB;color:#1E3A9E;font-weight:600}
+.lh{display:flex;flex-wrap:wrap;align-items:center;gap:10px;width:100%;box-sizing:border-box;min-height:48px;padding:6px 12px;border:0;background:none;font:inherit;font-size:14px;color:#16181D;text-align:left;cursor:pointer}
+.cell{flex:1 1 240px;min-width:0;display:flex;flex-direction:column;gap:10px;padding:10px;background:#E9ECF1;border-radius:8px;min-height:64px;box-sizing:border-box}
+.ch{flex:1 1 240px;min-width:0;padding:0 10px;font-size:13px;font-weight:700}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #F3F4F7; display: flex; flex-direction: column">
+<dc-import name="Header" active="board" hint-size="100%,54px"></dc-import>
+<main style="flex: 1; display: flex; flex-direction: column; gap: 16px; padding: 24px; max-width: 1400px; width: 100%; box-sizing: border-box; margin: 0 auto">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<h1 style="margin: 0; font-size: 20px; font-weight: 700">Board</h1>
+<span style="font-size: 13px; color: #5B6270">4 tickets</span>
+<div role="group" aria-label="Board layout" style="display: inline-flex">
+<button type="button" class="{{ segFlat }}" onClick="{{ pickFlat }}" style="border-radius: 6px 0 0 6px">Columns</button>
+<button type="button" class="{{ segLanes }}" onClick="{{ pickLanes }}" style="border-radius: 0 6px 6px 0; margin-left: -1px">Swimlanes</button>
+</div>
+<span style="flex: 1"></span>
+<span class="chip" style="background: #DDE1EA; color: #2A2F3A; font-weight: 600" title="Story points to do" aria-label="3 story points to do">3</span>
+<span class="chip" style="background: #DCE6FF; color: #1E3A9E; font-weight: 600" title="Story points in progress" aria-label="13 story points in progress">13</span>
+<span class="chip" style="background: #D8F0E0; color: #14532D; font-weight: 600" title="Story points done" aria-label="5 story points done">5</span>
+</div>
+<sc-if value="{{ showLanes }}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; gap: 16px; padding: 0 13px"><span class="ch">To do</span><span class="ch">In progress</span><span class="ch">In review</span><span class="ch">Done</span></div>
+<section style="background: #FFFFFF; border: 1px solid #E6E8EC; border-radius: 10px">
+<button type="button" class="lh" onClick="{{ t_a }}" aria-expanded="{{ o_a }}"><span aria-hidden="true" style="width: 12px; color: #5B6270">{{ a_a }}</span><svg class="ic" viewBox="0 0 16 16" role="img" aria-label="Story" style="background: #2F7D4F"><path d="M5 4h6v8l-3-2-3 2z"></path></svg><span class="id">PLN-14</span><strong style="font-weight: 600">Drag rows between Backlog and Board</strong><span class="chip" style="background: #DCE6FF; color: #1E3A9E">In progress</span><span style="flex: 1"></span><span style="font-size: 12px; color: #5B6270">1 of 2 sub-tasks done</span><span class="pt">5</span><span class="av">MK</span></button>
+<sc-if value="{{ o_a }}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-wrap: wrap; align-items: stretch; gap: 16px; padding: 0 12px 12px"><div class="cell"></div><div class="cell"><div class="card"><span>Keep row order after a drop</span><span class="meta"><svg class="ic" viewBox="0 0 16 16" role="img" aria-label="Sub-task" style="background: #0E7490"><path d="M5 4v5h6M9 7l2 2-2 2"></path></svg><span class="id">PLN-16</span><span style="flex: 1"></span><span class="av">MK</span></span></div></div><div class="cell"></div><div class="cell"><div class="card"><span>Show the drop line</span><span class="meta"><svg class="ic" viewBox="0 0 16 16" role="img" aria-label="Sub-task" style="background: #0E7490"><path d="M5 4v5h6M9 7l2 2-2 2"></path></svg><span class="id">PLN-15</span><span style="flex: 1"></span><span class="av">MK</span></span></div></div></div></sc-if>
+</section>
+<section style="background: #FFFFFF; border: 1px solid #E6E8EC; border-radius: 10px">
+<button type="button" class="lh" onClick="{{ t_b }}" aria-expanded="{{ o_b }}"><span aria-hidden="true" style="width: 12px; color: #5B6270">{{ a_b }}</span><svg class="ic" viewBox="0 0 16 16" role="img" aria-label="Task" style="background: #3B5BDB"><path d="M4 8l3 3 5-6"></path></svg><span class="id">PLN-11</span><strong style="font-weight: 600">Store tickets as files in the repo</strong><span class="chip" style="background: #FFE8CC; color: #7A3E00">In review</span><span style="flex: 1"></span><span style="font-size: 12px; color: #5B6270">1 of 3 sub-tasks done</span><span class="pt">8</span><span class="av">JB</span></button>
+<sc-if value="{{ o_b }}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-wrap: wrap; align-items: stretch; gap: 16px; padding: 0 12px 12px"><div class="cell"><div class="card"><span>Read tickets when the app opens</span><span class="meta"><svg class="ic" viewBox="0 0 16 16" role="img" aria-label="Sub-task" style="background: #0E7490"><path d="M5 4v5h6M9 7l2 2-2 2"></path></svg><span class="id">PLN-18</span><span style="flex: 1"></span><span class="av">JB</span></span></div></div><div class="cell"></div><div class="cell"><div class="card"><span>Write tickets on save</span><span class="meta"><svg class="ic" viewBox="0 0 16 16" role="img" aria-label="Sub-task" style="background: #0E7490"><path d="M5 4v5h6M9 7l2 2-2 2"></path></svg><span class="id">PLN-13</span><span style="flex: 1"></span><span class="av">JB</span></span></div></div><div class="cell"><div class="card"><span>Pick the file format</span><span class="meta"><svg class="ic" viewBox="0 0 16 16" role="img" aria-label="Sub-task" style="background: #0E7490"><path d="M5 4v5h6M9 7l2 2-2 2"></path></svg><span class="id">PLN-12</span><span style="flex: 1"></span><span class="av">LT</span></span></div></div></div></sc-if>
+</section>
+<section style="background: #FFFFFF; border: 1px solid #E6E8EC; border-radius: 10px">
+<button type="button" class="lh" onClick="{{ t_c }}" aria-expanded="{{ o_c }}"><span aria-hidden="true" style="width: 12px; color: #5B6270">{{ a_c }}</span><strong style="font-weight: 600">Tickets without sub-tasks</strong><span style="flex: 1"></span><span style="font-size: 12px; color: #5B6270">2 tickets</span></button>
+<sc-if value="{{ o_c }}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-wrap: wrap; align-items: stretch; gap: 16px; padding: 0 12px 12px"><div class="cell"><div class="card"><span>Row order resets after page reload</span><span class="meta"><svg class="ic" viewBox="0 0 16 16" role="img" aria-label="Bug" style="background: #C2410C"><circle cx="8" cy="8" r="3"></circle></svg><span class="id">PLN-17</span><span style="color: #8A5A00; font-weight: 600; font-size: 12px">→ Medium</span><span style="flex: 1"></span><span class="pt">3</span><span class="av">LT</span></span></div></div><div class="cell"></div><div class="cell"></div><div class="cell"><div class="card"><span>Ticket split view on the right</span><span class="meta"><svg class="ic" viewBox="0 0 16 16" role="img" aria-label="Task" style="background: #3B5BDB"><path d="M4 8l3 3 5-6"></path></svg><span class="id">PLN-9</span><span style="color: #8A5A00; font-weight: 600; font-size: 12px">→ Medium</span><span style="flex: 1"></span><span class="pt">5</span><span class="av">MK</span></span></div></div></div></sc-if>
+</section>
+<p style="margin: 0; font-size: 12px; color: #5B6270">A ticket with sub-tasks gets its own row. Its sub-tasks sit in the columns under it. Drag a sub-task sideways to change its status.</p>
+</div>
+</sc-if>
+<sc-if value="{{ showFlat }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px">
+<section class="col">
+<div class="meta"><h2 style="margin: 0; font-size: 13px; font-weight: 700">To do</h2><span class="pt">1</span></div>
+<div style="height: 96px; border: 2px dashed #B9C0CC; border-radius: 8px; box-sizing: border-box"></div>
+</section>
+<section class="col" style="position: relative">
+<div class="meta"><h2 style="margin: 0; font-size: 13px; font-weight: 700">In progress</h2><span class="pt">1</span></div>
+<a class="card" href="Ticket.dc.html">
+<span>Drag rows between Backlog and Board</span>
+<span class="meta"><svg class="ic" viewBox="0 0 16 16" role="img" aria-label="Story" style="background: #2F7D4F"><path d="M5 4h6v8l-3-2-3 2z"></path></svg><span class="id">PLN-14</span><span style="color: #B42318; font-weight: 600; font-size: 12px">↑ High</span><span style="flex: 1"></span><span class="pt">5</span><span class="av">MK</span></span>
+</a>
+<div style="height: 4px; border-radius: 2px; background: #3B5BDB"></div>
+<div class="card" style="position: absolute; top: 176px; left: -48px; right: 60px; transform: rotate(-3deg); border-color: #3B5BDB; box-shadow: 0 12px 28px rgba(22,24,29,.22)">
+<span>Row order resets after page reload</span>
+<span class="meta"><svg class="ic" viewBox="0 0 16 16" role="img" aria-label="Bug" style="background: #C2410C"><circle cx="8" cy="8" r="3"></circle></svg><span class="id">PLN-17</span><span style="color: #8A5A00; font-weight: 600; font-size: 12px">→ Medium</span><span style="flex: 1"></span><span class="pt">3</span><span class="av">LT</span></span>
+</div>
+</section>
+<section class="col">
+<div class="meta"><h2 style="margin: 0; font-size: 13px; font-weight: 700">In review</h2><span class="pt">1</span></div>
+<div class="card">
+<span>Store tickets as files in the repo</span>
+<span class="meta"><svg class="ic" viewBox="0 0 16 16" role="img" aria-label="Task" style="background: #3B5BDB"><path d="M4 8l3 3 5-6"></path></svg><span class="id">PLN-11</span><span style="color: #B42318; font-weight: 600; font-size: 12px">↑ High</span><span style="flex: 1"></span><span class="pt">8</span><span class="av">JB</span></span>
+</div>
+</section>
+<section class="col">
+<div class="meta"><h2 style="margin: 0; font-size: 13px; font-weight: 700">Done</h2><span class="pt">1</span></div>
+<div class="card">
+<span>Ticket split view on the right</span>
+<span class="meta"><svg class="ic" viewBox="0 0 16 16" role="img" aria-label="Task" style="background: #3B5BDB"><path d="M4 8l3 3 5-6"></path></svg><span class="id">PLN-9</span><span style="color: #8A5A00; font-weight: 600; font-size: 12px">→ Medium</span><span style="flex: 1"></span><span class="pt">5</span><span class="av">MK</span></span>
+</div>
+</section>
+</div>
+<p style="margin: 0; font-size: 12px; color: #5B6270">Shown mid-drag: PLN-17 is moving from To do into In progress. The blue line marks where it lands.</p>
+</div></sc-if>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1360,"height":900}}'>
+class Component extends DCLogic {
+state = { lanes: true, a: true, b: true, c: true };
+renderVals() {
+const s = this.state;
+const v = { showLanes: s.lanes, showFlat: !s.lanes, segLanes: s.lanes ? 'seg on' : 'seg', segFlat: s.lanes ? 'seg' : 'seg on',
+pickLanes: () => this.setState({ lanes: true }), pickFlat: () => this.setState({ lanes: false }) };
+['a', 'b', 'c'].forEach((k) => { v['o_' + k] = s[k]; v['a_' + k] = s[k] ? '▾' : '▸'; v['t_' + k] = () => this.setState({ [k]: !this.state[k] }); });
+return v;
+}
+}
+</script>
+</body>
+</html>

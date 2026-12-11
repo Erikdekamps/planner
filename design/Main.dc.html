@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Backlog page</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#16181D}
+a{color:#2F4AC0}a:hover{color:#1E3A9E}
+.t{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;overflow:clip;font-size:13px}
+.t th,.t td{padding:0 12px;height:42px;text-align:left;font-weight:400;border-bottom:1px solid #E6E8EC;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t thead th{height:32px;font-size:11px;font-weight:600;color:#5B6270;text-transform:uppercase;letter-spacing:.04em;background:#FAFBFC}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+.t .s{background:#EEF2FF}
+.id{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px;font-weight:500;color:#4A5160}
+.ty{display:inline-flex;align-items:center;gap:6px}
+.ic{width:16px;height:16px;border-radius:4px;stroke:#fff;stroke-width:2;fill:none;flex:none}
+.chip{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:500}
+.av{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#DDE1EA;color:#2A2F3A;font-size:11px;font-weight:600;margin-right:6px}
+.mi{display:flex;justify-content:space-between;align-items:center;width:100%;box-sizing:border-box;padding:8px 12px;border:0;background:none;font:inherit;font-size:13px;color:#16181D;text-align:left;border-radius:6px}
+.ty::before{content:"";width:8px;height:14px;flex:none;background:radial-gradient(circle,#9AA1AE 1.2px,transparent 1.5px) 0 0/4px 5px;cursor:grab}
+.t .dg{opacity:.4}
+.t .dl{box-shadow:inset 0 2px 0 #3B5BDB}
+.ep{margin-left:8px;padding:1px 7px;border-radius:4px;font-size:11px;font-weight:600}
+.er{display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;min-height:40px;padding:0 10px;border:0;border-radius:6px;background:none;font:inherit;font-size:13px;color:#16181D;text-align:left}
+.er{cursor:pointer}.er:hover{background:#F3F4F7}
+.er.on{background:#EEF2FF;font-weight:600;color:#1E3A9E}
+.t.f-dd tbody tr:not(.e-dd)>*,.t.f-rl tbody tr:not(.e-rl)>*,.t.f-tv tbody tr:not(.e-tv)>*,.t.f-no tbody tr:not(.e-no)>*{opacity:.22}
+.mi{cursor:pointer}.mi:hover{background:#F3F4F7}
+button{cursor:pointer}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #F3F4F7; display: flex; flex-direction: column">
+<dc-import name="Header" active="backlog" hint-size="100%,54px"></dc-import>
+<div style="flex: 1; display: flex; flex-wrap: wrap; align-items: stretch">
+<sc-if value="{{ epicsOpen }}" hint-placeholder-val="{{ true }}"><aside style="flex: 1 1 220px; max-width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; padding: 20px 12px; background: #FFFFFF; border-right: 1px solid #E6E8EC">
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 10px 8px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 700; flex: 1">Epics</h2>
+<button type="button" onClick="{{ hideEpics }}" aria-label="Hide epic panel" style="display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 8px; border: 1px solid #D5D9E0; border-radius: 6px; background: #fff; font: inherit; font-size: 12px; color: #4A5160">Hide <kbd style="padding: 0 5px; border-radius: 4px; background: #ECEEF2; font: inherit; font-size: 11px; font-weight: 600">E</kbd></button>
+</div>
+<button type="button" class="{{ c_all }}" onClick="{{ p_all }}"><span style="flex: 1">All tickets</span><span style="font-size: 12px; color: #5B6270">10</span></button>
+<button type="button" class="{{ c_dd }}" onClick="{{ p_dd }}"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 3px; background: #6D3FC4"></span><span style="flex: 1">Drag and drop</span><span style="font-size: 12px; color: #5B6270">4</span></button>
+<button type="button" class="{{ c_rl }}" onClick="{{ p_rl }}"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 3px; background: #168A82"></span><span style="flex: 1">Repo link</span><span style="font-size: 12px; color: #5B6270">2</span></button>
+<button type="button" class="{{ c_tv }}" onClick="{{ p_tv }}"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 3px; background: #C2337A"></span><span style="flex: 1">Ticket view</span><span style="font-size: 12px; color: #5B6270">2</span></button>
+<button type="button" class="{{ c_no }}" onClick="{{ p_no }}"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 3px; border: 1px dashed #9AA1AE; box-sizing: border-box"></span><span style="flex: 1">No epic</span><span style="font-size: 12px; color: #5B6270">2</span></button>
+<sc-if value="{{ newEpicClosed }}" hint-placeholder-val="{{ true }}"><button type="button" class="er" onClick="{{ openNewEpic }}" style="font-weight: 600; color: #2F4AC0">+ Create epic</button></sc-if>
+<sc-if value="{{ newEpicOpen }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 6px; padding: 6px 10px">
+<label for="ne" style="font-size: 12px; font-weight: 600; color: #4A5160">Epic name</label>
+<input id="ne" type="text" placeholder="Epic name" style="height: 34px; box-sizing: border-box; padding: 0 10px; border: 2px solid #3B5BDB; border-radius: 6px; font: inherit; font-size: 13px">
+<div style="display: flex; gap: 6px"><button type="button" onClick="{{ closeNewEpic }}" style="min-height: 30px; padding: 0 10px; border: 0; border-radius: 6px; background: #3B5BDB; color: #fff; font: inherit; font-size: 12px; font-weight: 600">Save</button><button type="button" onClick="{{ closeNewEpic }}" style="min-height: 30px; padding: 0 10px; border: 1px solid #D5D9E0; border-radius: 6px; background: #fff; font: inherit; font-size: 12px">Cancel</button></div>
+</div></sc-if>
+<p style="margin: 8px 10px 0; font-size: 12px; line-height: 1.45; color: #5B6270">Click an epic to light up its tickets. Drag a ticket onto an epic to put it in.</p>
+</aside></sc-if>
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px; padding: 24px; box-sizing: border-box">
+<sc-if value="{{ epicsClosed }}" hint-placeholder-val="{{ false }}"><div><button type="button" onClick="{{ showEpics }}" style="display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px; border: 1px solid #D5D9E0; border-radius: 6px; background: #fff; font: inherit; font-size: 13px; color: #16181D">Show epics <kbd style="padding: 0 5px; border-radius: 4px; background: #ECEEF2; font: inherit; font-size: 11px; font-weight: 600">E</kbd></button></div></sc-if>
+<section style="background: #FFFFFF; border: 1px solid #E6E8EC; border-radius: 10px; overflow: hidden">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #E6E8EC">
+<h1 style="margin: 0; font-size: 15px; font-weight: 700">Board</h1>
+<span class="chip" style="background: #ECEEF2; color: #3A4050">4 tickets</span>
+<span style="flex: 1"></span>
+<span class="chip" style="background: #DDE1EA; color: #2A2F3A; font-weight: 600" title="Story points to do" aria-label="3 story points to do">3</span>
+<span class="chip" style="background: #DCE6FF; color: #1E3A9E; font-weight: 600" title="Story points in progress" aria-label="13 story points in progress">13</span>
+<span class="chip" style="background: #D8F0E0; color: #14532D; font-weight: 600" title="Story points done" aria-label="5 story points done">5</span>
+</div>
+<div style="overflow-x: auto">
+<table class="{{ tcls }}" style="min-width: 860px">
+<thead><tr>
+<th scope="col" style="width: 9%">Type</th>
+<th scope="col" style="width: 9%">ID</th>
+<th scope="col" style="width: 40%">Description</th>
+<th scope="col" style="width: 8%">Points</th>
+<th scope="col" style="width: 10%">Priority</th>
+<th scope="col" style="width: 12%">Status</th>
+<th scope="col" style="width: 12%">Assignee</th>
+</tr></thead>
+<tbody>
+<tr class="e-dd"><td><span class="ty"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true" style="background: #2F7D4F"><path d="M5 4h6v8l-3-2-3 2z"/></svg>Story</span></td><th scope="row"><span class="id">PLN-14</span></th><td><a href="Ticket.dc.html" style="color: #16181D; text-decoration: none">Drag rows between Backlog and Board</a><span class="ep" style="background: #EBE3FB; color: #4A2A8A">Drag and drop</span></td><td>5</td><td style="color: #B42318; font-weight: 600">↑ High</td><td><span class="chip" style="background: #DCE6FF; color: #1E3A9E">In progress</span></td><td><span class="av">MK</span>Mara</td></tr>
+<tr class="e-rl"><td class="dl"><span class="ty"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true" style="background: #3B5BDB"><path d="M4 8l3 3 5-6"/></svg>Task</span></td><th scope="row" class="dl"><span class="id">PLN-11</span></th><td class="dl">Store tickets as files in the repo<span class="ep" style="background: #D5F0EE; color: #0F5A55">Repo link</span></td><td class="dl">8</td><td class="dl" style="color: #B42318; font-weight: 600">↑ High</td><td class="dl"><span class="chip" style="background: #FFE8CC; color: #7A3E00">In review</span></td><td class="dl"><span class="av">JB</span>Jonas</td></tr>
+<tr class="e-dd"><td class="dg"><span class="ty"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true" style="background: #C2410C"><circle cx="8" cy="8" r="3"/></svg>Bug</span></td><th scope="row" class="dg"><span class="id">PLN-17</span></th><td class="dg">Row order resets after page reload<span class="ep" style="background: #EBE3FB; color: #4A2A8A">Drag and drop</span></td><td class="dg">3</td><td class="dg" style="color: #8A5A00; font-weight: 600">→ Medium</td><td class="dg"><span class="chip" style="background: #ECEEF2; color: #3A4050">To do</span></td><td class="dg"><span class="av">LT</span>Lin</td></tr>
+<tr class="e-tv"><td><span class="ty"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true" style="background: #3B5BDB"><path d="M4 8l3 3 5-6"/></svg>Task</span></td><th scope="row"><span class="id">PLN-9</span></th><td>Ticket split view on the right<span class="ep" style="background: #FBE0EC; color: #8A1F4D">Ticket view</span></td><td>5</td><td style="color: #8A5A00; font-weight: 600">→ Medium</td><td><span class="chip" style="background: #D8F0E0; color: #14532D">Done</span></td><td><span class="av">MK</span>Mara</td></tr>
+</tbody>
+</table>
+</div>
+<sc-if value="{{ bfClosed }}" hint-placeholder-val="{{ true }}"><div style="border-top: 1px solid #E6E8EC; padding: 4px 8px">
+<button type="button" onClick="{{ openBf }}" style="min-height: 36px; padding: 0 10px; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 500; color: #4A5160">+ Create ticket on the Board</button>
+</div></sc-if>
+<sc-if value="{{ bfOpen }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-top: 1px solid #E6E8EC; background: #FAFBFC">
+<label for="nt2" style="position: absolute; left: -9999px">Ticket type</label>
+<select id="nt2" style="height: 34px; padding: 0 8px; border: 1px solid #D5D9E0; border-radius: 6px; background: #fff; font: inherit; font-size: 13px"><option>Task</option><option>Story</option><option>Bug</option></select>
+<label for="nd2" style="position: absolute; left: -9999px">What needs to be done?</label>
+<input id="nd2" type="text" placeholder="What needs to be done?" style="flex: 1 1 240px; height: 34px; box-sizing: border-box; padding: 0 12px; border: 2px solid #3B5BDB; border-radius: 6px; font: inherit; font-size: 13px">
+<button type="button" onClick="{{ closeBf }}" style="min-height: 34px; padding: 0 12px; border: 0; border-radius: 6px; background: #3B5BDB; color: #fff; font: inherit; font-size: 13px; font-weight: 600">Add</button>
+<button type="button" onClick="{{ closeBf }}" style="min-height: 34px; padding: 0 12px; border: 1px solid #D5D9E0; border-radius: 6px; background: #fff; font: inherit; font-size: 13px">Cancel</button>
+</div></sc-if>
+</section>
+<div style="display: flex; align-items: center; gap: 12px; color: #5B6270; font-size: 12px">
+<span style="flex: 1; border-top: 2px dashed #B9C0CC"></span>
+<span>Drag rows up and down in a list, or across this line</span>
+<span style="flex: 1; border-top: 2px dashed #B9C0CC"></span>
+</div>
+<section onContextMenu="{{ openMenu }}" style="position: relative; background: #FFFFFF; border: 1px solid #E6E8EC; border-radius: 10px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #E6E8EC">
+<h2 style="margin: 0; font-size: 15px; font-weight: 700">Backlog</h2>
+<span class="chip" style="background: #ECEEF2; color: #3A4050">6 tickets</span>
+<span style="font-size: 12px; color: #5B6270">22 points</span>
+<span style="flex: 1"></span>
+</div>
+<div style="overflow-x: auto">
+<table class="{{ tcls }}" style="min-width: 860px">
+<thead><tr>
+<th scope="col" style="width: 9%">Type</th>
+<th scope="col" style="width: 9%">ID</th>
+<th scope="col" style="width: 40%">Description</th>
+<th scope="col" style="width: 8%">Points</th>
+<th scope="col" style="width: 10%">Priority</th>
+<th scope="col" style="width: 12%">Status</th>
+<th scope="col" style="width: 12%">Assignee</th>
+</tr></thead>
+<tbody>
+<tr class="e-tv"><td class="s"><span class="ty"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true" style="background: #2F7D4F"><path d="M5 4h6v8l-3-2-3 2z"/></svg>Story</span></td><th scope="row" class="s"><span class="id">PLN-21</span></th><td class="s">Right-click menu with Move to Board<span class="ep" style="background: #FBE0EC; color: #8A1F4D">Ticket view</span></td><td class="s">3</td><td class="s" style="color: #B42318; font-weight: 600">↑ High</td><td class="s"><span class="chip" style="background: #ECEEF2; color: #3A4050">To do</span></td><td class="s" style="color: #5B6270">Unassigned</td></tr>
+<tr class="e-dd"><td><span class="ty"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true" style="background: #3B5BDB"><path d="M4 8l3 3 5-6"/></svg>Task</span></td><th scope="row"><span class="id">PLN-22</span></th><td>Sort cards up and down inside a column<span class="ep" style="background: #EBE3FB; color: #4A2A8A">Drag and drop</span></td><td>5</td><td style="color: #8A5A00; font-weight: 600">→ Medium</td><td><span class="chip" style="background: #ECEEF2; color: #3A4050">To do</span></td><td><span class="av">JB</span>Jonas</td></tr>
+<tr class="e-no"><td><span class="ty"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true" style="background: #2F7D4F"><path d="M5 4h6v8l-3-2-3 2z"/></svg>Story</span></td><th scope="row"><span class="id">PLN-23</span></th><td>Filter the backlog by assignee</td><td>3</td><td style="color: #4A5160; font-weight: 600">↓ Low</td><td><span class="chip" style="background: #ECEEF2; color: #3A4050">To do</span></td><td><span class="av">LT</span>Lin</td></tr>
+<tr class="e-no"><td><span class="ty"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true" style="background: #C2410C"><circle cx="8" cy="8" r="3"/></svg>Bug</span></td><th scope="row"><span class="id">PLN-25</span></th><td>Story points accept negative numbers</td><td>1</td><td style="color: #4A5160; font-weight: 600">↓ Low</td><td><span class="chip" style="background: #ECEEF2; color: #3A4050">To do</span></td><td style="color: #5B6270">Unassigned</td></tr>
+<tr class="e-rl"><td><span class="ty"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true" style="background: #3B5BDB"><path d="M4 8l3 3 5-6"/></svg>Task</span></td><th scope="row"><span class="id">PLN-26</span></th><td>Link commits to tickets by ID<span class="ep" style="background: #D5F0EE; color: #0F5A55">Repo link</span></td><td>8</td><td style="color: #8A5A00; font-weight: 600">→ Medium</td><td><span class="chip" style="background: #ECEEF2; color: #3A4050">To do</span></td><td><span class="av">MK</span>Mara</td></tr>
+<tr class="e-dd"><td><span class="ty"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true" style="background: #2F7D4F"><path d="M5 4h6v8l-3-2-3 2z"/></svg>Story</span></td><th scope="row"><span class="id">PLN-28</span></th><td>Keyboard shortcuts for moving tickets<span class="ep" style="background: #EBE3FB; color: #4A2A8A">Drag and drop</span></td><td>2</td><td style="color: #4A5160; font-weight: 600">↓ Low</td><td><span class="chip" style="background: #ECEEF2; color: #3A4050">To do</span></td><td><span class="av">JB</span>Jonas</td></tr>
+</tbody>
+</table>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-top: 1px solid #E6E8EC; background: #FAFBFC; border-radius: 0 0 10px 10px">
+<label for="nt" style="position: absolute; left: -9999px">Ticket type</label>
+<select id="nt" style="height: 34px; padding: 0 8px; border: 1px solid #D5D9E0; border-radius: 6px; background: #fff; font: inherit; font-size: 13px"><option>Task</option><option>Story</option><option>Bug</option></select>
+<label for="nd" style="position: absolute; left: -9999px">What needs to be done?</label>
+<input id="nd" type="text" placeholder="What needs to be done?" style="flex: 1 1 240px; height: 34px; box-sizing: border-box; padding: 0 12px; border: 2px solid #3B5BDB; border-radius: 6px; font: inherit; font-size: 13px">
+<span style="font-size: 12px; color: #5B6270">Enter to add to the Backlog, Esc to cancel</span>
+</div>
+<sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ true }}"><div style="position: absolute; top: 112px; left: 30%; display: flex; align-items: flex-start; gap: 4px">
+<div style="width: 190px; padding: 4px; background: #FFFFFF; border: 1px solid #D5D9E0; border-radius: 8px; box-shadow: 0 8px 24px rgba(22,24,29,.16)">
+<a class="mi" href="Ticket.dc.html" style="text-decoration: none">Open</a>
+<button type="button" class="mi" onClick="{{ toggleSub }}" style="background: #EEF2FF; font-weight: 600">Move <span aria-hidden="true">›</span></button>
+<button type="button" class="mi" onClick="{{ closeMenu }}">Add to epic <span aria-hidden="true">›</span></button>
+<button type="button" class="mi" onClick="{{ closeMenu }}">Assign to</button>
+<button type="button" class="mi" onClick="{{ closeMenu }}">Copy ticket ID</button>
+<button type="button" class="mi" onClick="{{ closeMenu }}" style="color: #B42318">Delete</button>
+</div>
+<sc-if value="{{ subOpen }}" hint-placeholder-val="{{ true }}"><div style="width: 170px; margin-top: 36px; padding: 4px; background: #FFFFFF; border: 1px solid #D5D9E0; border-radius: 8px; box-shadow: 0 8px 24px rgba(22,24,29,.16)">
+<button type="button" class="mi" onClick="{{ closeMenu }}" style="background: #3B5BDB; color: #fff; font-weight: 600">Board</button>
+<button type="button" class="mi" onClick="{{ closeMenu }}">Top of backlog</button>
+<button type="button" class="mi" onClick="{{ closeMenu }}">Bottom of backlog</button>
+</div></sc-if>
+</div></sc-if>
+</section>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1360,"height":900}}'>
+class Component extends DCLogic {
+state = { epics: true, epic: 'all', newEpic: false, bf: false, menu: true, sub: true };
+renderVals() {
+const s = this.state;
+const v = { epicsOpen: s.epics, epicsClosed: !s.epics, hideEpics: () => this.setState({ epics: false }), showEpics: () => this.setState({ epics: true }),
+tcls: s.epic === 'all' ? 't' : 't f-' + s.epic,
+newEpicOpen: s.newEpic, newEpicClosed: !s.newEpic, openNewEpic: () => this.setState({ newEpic: true }), closeNewEpic: () => this.setState({ newEpic: false }),
+bfOpen: s.bf, bfClosed: !s.bf, openBf: () => this.setState({ bf: true }), closeBf: () => this.setState({ bf: false }),
+menuOpen: s.menu, subOpen: s.sub, toggleSub: () => this.setState({ sub: !this.state.sub }), closeMenu: () => this.setState({ menu: false }),
+openMenu: (e) => { e.preventDefault(); this.setState({ menu: true, sub: false }); } };
+['all', 'dd', 'rl', 'tv', 'no'].forEach((k) => { v['c_' + k] = s.epic === k ? 'er on' : 'er'; v['p_' + k] = () => this.setState({ epic: k }); });
+return v;
+}
+}
+</script>
+</body>
+</html>
