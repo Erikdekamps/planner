@@ -210,6 +210,9 @@ table.t { width: 100%; min-width: 720px; table-layout: fixed; border-collapse: s
 .menu .sep { height: 1px; margin: 4px 0; background: var(--line); }
 .overlay { position: fixed; inset: 0; z-index: 40; display: flex; align-items: flex-start; justify-content: center; padding: 64px 24px; background: rgba(22,24,29,.45); overflow-y: auto; }
 .dialog { width: 100%; max-width: 600px; display: flex; flex-direction: column; gap: 16px; padding: 24px; background: var(--surface); border-radius: 12px; box-shadow: 0 24px 60px rgba(22,24,29,.3); }
+.dialog.wide { max-width: 760px; gap: 20px; }
+.link-id { border: 0; background: none; padding: 0; color: #2F4AC0; }
+.link-id:hover { text-decoration: underline; }
 .dialog h1 { font-size: 18px; font-weight: 700; }
 .fields { display: flex; flex-wrap: wrap; gap: 16px; }
 .fields .field { flex: 1 1 110px; }

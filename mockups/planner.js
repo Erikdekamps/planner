@@ -56,7 +56,7 @@
       t('PLN-26', 'Task', 'Link commits to tickets by ID', 8, 'Medium', 'todo', 'mara', 'rl', 'backlog', { start: D(4), due: D(10) }),
       t('PLN-28', 'Story', 'Keyboard shortcuts for moving tickets', 2, 'Low', 'todo', 'jonas', 'dd', 'backlog', { start: D(12), due: D(15) })
     ];
-    var s = { next: 29, tickets: {}, board: [], backlog: [],
+    var s = { next: 29, tickets: {}, board: [], backlog: [], settings: { openIn: 'sidebar' },
       columns: [{ id: 'todo', name: 'To do', cat: 'todo' }, { id: 'prog', name: 'In progress', cat: 'prog' }, { id: 'rev', name: 'In review', cat: 'prog' }, { id: 'done', name: 'Done', cat: 'done' }],
       epics: [{ id: 'dd', name: 'Drag and drop', color: 0, start: D(-4), due: D(15) }, { id: 'rl', name: 'Repo link', color: 1, start: D(-6), due: D(10) }, { id: 'tv', name: 'Ticket view', color: 2, start: D(-12), due: D(6) }],
       ui: { epicsOpen: true, epic: 'all', lanes: true, folded: {}, gFold: {}, zoom: 'days', open: null, tab: 'c', q: '' } };
@@ -65,7 +65,7 @@
   }
   var S;
   function load() {
-    try { var raw = localStorage.getItem(KEY); if (raw) { S = JSON.parse(raw); if (S && S.tickets && S.columns) { S.ui.gFold = S.ui.gFold || {}; S.ui.zoom = S.ui.zoom || 'days'; return; } } } catch (e) { /* storage may be blocked */ }
+    try { var raw = localStorage.getItem(KEY); if (raw) { S = JSON.parse(raw); if (S && S.tickets && S.columns) { S.settings = S.settings || { openIn: 'sidebar' }; S.ui.gFold = S.ui.gFold || {}; S.ui.zoom = S.ui.zoom || 'days'; return; } } } catch (e) { /* storage may be blocked */ }
     S = seed();
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* keep working without storage */ } }
@@ -195,7 +195,7 @@
       '<nav class="nav">' + a('backlog', 'Backlog', r.view === 'backlog') + a('board', 'Board view', r.view === 'board') + a('timeline', 'Timeline', r.view === 'timeline') +
       '<button class="btn primary" data-act="open-create" style="margin-left:8px">Create <kbd>C</kbd></button></nav>' +
       (r.view === 'backlog' ? '<label class="sr" for="q">Search tickets</label><input class="in" id="q" type="search" placeholder="Search tickets" value="' + esc(S.ui.q) + '" data-input="q" style="width:220px;height:34px">' : '') +
-      '<nav class="nav" style="flex:none">' + a('settings', 'Board settings', r.view === 'settings') + '</nav>' + avatar('me', true) + '</header>';
+      '<nav class="nav" style="flex:none">' + a('settings', 'Settings', r.view === 'settings') + '</nav>' + avatar('me', true) + '</header>';
   }
   function rowHtml(t, list) {
     return '<tr draggable="true" data-row="' + t.id + '" data-list="' + list + '" class="' + (S.ui.open === t.id ? 'sel' : '') + '">' +
@@ -228,11 +228,19 @@
       '<p class="small muted" style="margin:8px 10px 0;line-height:1.45">Click an epic to show only its tickets. Drag a ticket onto an epic to put it in.</p></aside>';
   }
   function backlogView() {
-    var open = S.ui.open && ticket(S.ui.open);
-    return '<div class="shell">' + (S.ui.epicsOpen ? epicsPanel() : '') + '<main class="main">' +
+    return (S.ui.epicsOpen ? epicsPanel() : '') + '<main class="main">' +
       (S.ui.epicsOpen ? '' : '<div><button class="btn small" data-act="toggle-epics">Show epics <kbd>E</kbd></button></div>') +
-      listPanel('board', 'Board') + '<div class="divider">Drag rows up and down in a list, or across this line</div>' + listPanel('backlog', 'Backlog') + '</main>' +
-      (open ? '<aside class="side" aria-label="Ticket ' + open.id + '">' + ticketBody(open, false) + '</aside>' : '') + '</div>';
+      listPanel('board', 'Board') + '<div class="divider">Drag rows up and down in a list, or across this line</div>' + listPanel('backlog', 'Backlog') + '</main>';
+  }
+  function panelViews() { var v = route().view; return v === 'backlog' || v === 'board' || v === 'timeline'; }
+  function openTicket(id) { if (!ticket(id)) return; if (!panelViews()) { location.hash = 'ticket-' + id; return; } S.ui.open = id; S.ui.tab = 'c'; commit(); }
+  function shell(inner) {
+    var t = S.ui.open && ticket(S.ui.open), side = t && S.settings.openIn !== 'popup';
+    return '<div class="shell">' + inner + (side ? '<aside class="side" aria-label="Ticket ' + t.id + '">' + ticketBody(t, false) + '</aside>' : '') + '</div>';
+  }
+  function ticketPopup() {
+    var t = panelViews() && S.settings.openIn === 'popup' && S.ui.open && ticket(S.ui.open);
+    return t ? '<div class="overlay" id="t-overlay" data-overlay="ticket"><div class="dialog wide" role="dialog" aria-label="Ticket ' + t.id + '">' + ticketBody(t, false) + '</div></div>' : '';
   }
   function ticketBody(t, full) {
     var done = t.subs.filter(function (s) { return column(s.status).cat === 'done'; }).length;
@@ -245,7 +253,7 @@
       t.subs.map(function (s) { return '<div class="sub">' + icon('Sub-task') + '<span class="id">' + s.id + '</span><input class="in ghost" aria-label="Sub-task ' + s.id + ' title" id="s-' + s.id + '" data-sub-title="' + s.id + '" value="' + esc(s.title) + '"><button class="chip c-' + column(s.status).cat + '" data-act="sub-status" data-id="' + s.id + '" title="Change status">' + esc(column(s.status).name) + '</button><button class="icon-btn danger" data-act="sub-del" data-id="' + s.id + '" aria-label="Delete sub-task ' + s.id + '" style="width:30px;height:30px">×</button></div>'; }).join('') +
       '<form class="row" data-form="sub"><label class="sr" for="new-sub">New sub-task</label><input class="in" id="new-sub" name="title" placeholder="Add a sub-task and press Enter" autocomplete="off" style="flex:1;min-width:0;height:32px"><button class="btn small" type="submit">Add</button></form></div>';
     var others = Object.keys(S.tickets).filter(function (id) { return id !== t.id && !t.links.some(function (l) { return l.id === id; }); });
-    var links = '<div class="sect"><h3>Linked tickets</h3>' + t.links.map(function (l, i) { var o = ticket(l.id); return o ? '<div class="sub"><span class="muted">' + esc(l.rel) + '</span><a class="id" href="#ticket-' + o.id + '">' + o.id + '</a><span class="spacer" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(o.title) + '</span><button class="icon-btn danger" data-act="link-del" data-i="' + i + '" aria-label="Remove link to ' + o.id + '" style="width:30px;height:30px">×</button></div>' : ''; }).join('') +
+    var links = '<div class="sect"><h3>Linked tickets</h3>' + t.links.map(function (l, i) { var o = ticket(l.id); return o ? '<div class="sub"><span class="muted">' + esc(l.rel) + '</span><button class="id link-id" data-act="open" data-id="' + o.id + '">' + o.id + '</button><span class="spacer" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(o.title) + '</span><button class="icon-btn danger" data-act="link-del" data-i="' + i + '" aria-label="Remove link to ' + o.id + '" style="width:30px;height:30px">×</button></div>' : ''; }).join('') +
       (others.length ? '<form class="row" data-form="link"><label class="sr" for="l-rel">Relation</label><select class="in" id="l-rel" name="rel" style="height:32px">' + options(['blocks', 'is blocked by', 'relates to'], 'blocks') + '</select><label class="sr" for="l-id">Ticket</label><select class="in" id="l-id" name="id" style="height:32px;flex:1;min-width:0">' + others.map(function (id) { return '<option value="' + id + '">' + id + ' ' + esc(ticket(id).title) + '</option>'; }).join('') + '</select><button class="btn small" type="submit">Link</button></form>' : '') + '</div>';
     function f(label, id, html) { return '<div class="field"><label for="' + id + '">' + label + '</label>' + html + '</div>'; }
     var details = '<div class="details"><h3 style="font-size:13px">Details</h3><div class="grid2">' +
@@ -365,7 +373,7 @@
       '<p class="small muted" style="line-height:1.5">Drag a bar to move it. Drag its right edge to make it longer or shorter. Everything that depends on it moves along. Drag an epic to move all its tickets. Right-click a ticket and pick Depends on to link two tickets. A red arrow means a ticket starts before the one it waits for is done.</p></main>';
   }
   function settingsView() {
-    return '<main class="main narrow"><h1 style="font-size:20px">Board settings</h1><p class="muted" style="font-size:14px;line-height:1.5;max-width:60ch">Columns show left to right in this order. Drag a row or use the arrows to reorder. Counts as decides where a column\'s story points go.</p>' +
+    return  '<main class="main narrow"><h1 style="font-size:20px">Settings</h1><h2 style="font-size:15px">Board columns</h2><p class="muted" style="font-size:14px;line-height:1.5;max-width:60ch">Columns show left to right in this order. Drag a row or use the arrows to reorder. Counts as decides where a column\'s story points go.</p>' +
       '<section class="panel"><div class="set-head"><span class="spacer">Column name</span><span style="width:266px">Counts as</span></div>' +
       S.columns.map(function (c, i) {
         return '<div class="set-row" draggable="true" data-colrow="' + c.id + '"><span class="grip" aria-hidden="true"></span><input class="in" id="cn-' + c.id + '" aria-label="Column name" data-col-name="' + c.id + '" value="' + esc(c.name) + '" style="flex:1 1 200px"><select class="in" id="cc-' + c.id + '" aria-label="Counts as" data-col-cat="' + c.id + '" style="width:130px">' + options([{ id: 'todo', name: 'To do' }, { id: 'prog', name: 'In progress' }, { id: 'done', name: 'Done' }], c.cat) + '</select>' +
@@ -373,6 +381,8 @@
           '<button class="icon-btn danger" data-act="col-del" data-id="' + c.id + '" aria-label="Delete column ' + esc(c.name) + '"' + (S.columns.length === 1 ? ' disabled style="opacity:.3"' : '') + '><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.5 8.5h6l.5-8.5"/></svg></button></div>';
       }).join('') + '<div class="add-row"><button class="btn quiet" data-act="col-add">+ Add column</button></div></section>' +
       '<p class="small muted">Changes save right away. Deleting a column moves its tickets to the first column.</p>' +
+      '<h2 style="font-size:15px;margin-top:12px">Tickets</h2><section class="panel" style="padding:16px;display:flex;flex-wrap:wrap;align-items:center;gap:12px"><div class="spacer"><strong>Open tickets in</strong><p class="small muted">Used on the Backlog, the Board view and the Timeline.</p></div>' +
+      '<div class="seg" role="group" aria-label="Open tickets in"><button class="' + (S.settings.openIn !== 'popup' ? 'on' : '') + '" data-act="open-mode" data-mode="sidebar" aria-pressed="' + (S.settings.openIn !== 'popup') + '">Sidebar</button><button class="' + (S.settings.openIn === 'popup' ? 'on' : '') + '" data-act="open-mode" data-mode="popup" aria-pressed="' + (S.settings.openIn === 'popup') + '">Popup</button></div></section>' +
       '<section class="panel" style="padding:16px;display:flex;align-items:center;gap:12px"><div class="spacer"><strong>Demo data</strong><p class="small muted">Put all tickets, epics and columns back to how the mockup started.</p></div><button class="btn" data-act="reset" style="color:#B42318">Reset demo data</button></section></main>';
   }
   function ticketView(id) {
@@ -400,13 +410,14 @@
   /* ---------- render ---------- */
   var app = document.getElementById('app'), floatEl = document.getElementById('float');
   function render() {
-    var r = route(), a = document.activeElement, keep = null, side = document.querySelector('.side'), sideTop = side ? side.scrollTop : 0, y = window.scrollY, gs = document.getElementById('g-scroll'), gLeft = gs ? gs.scrollLeft : 0;
+    var r = route(), a = document.activeElement, keep = null, side = document.querySelector('.side'), sideTop = side ? side.scrollTop : 0, y = window.scrollY, gs = document.getElementById('g-scroll'), gLeft = gs ? gs.scrollLeft : 0, po = document.getElementById('t-overlay'), poTop = po ? po.scrollTop : 0;
     var drafts = {}; ['cm', 'new-sub', 'in-title', 'ne'].forEach(function (id) { var n = document.getElementById(id); if (n) drafts[id] = n.value; });
-    if (a && a.id && app.contains(a)) { keep = { id: a.id }; try { keep.s = a.selectionStart; keep.e = a.selectionEnd; } catch (x) { /* no caret */ } }
-    app.innerHTML = header(r) + (r.view === 'board' ? boardView() : r.view === 'timeline' ? timelineView() : r.view === 'settings' ? settingsView() : r.view === 'ticket' ? ticketView(r.id) : backlogView());
-    floatEl.innerHTML = (T.overlay === 'create' ? createDialog() : '') + menuHtml() + (T.toast ? '<div class="toast" role="status">' + esc(T.toast) + '</div>' : '');
-    document.title = (r.view === 'ticket' && ticket(r.id) ? r.id + ' ' + ticket(r.id).title : { board: 'Board', timeline: 'Timeline', settings: 'Board settings', backlog: 'Backlog' }[r.view] || 'Backlog') + ' · Planner';
+    if (a && a.id && (app.contains(a) || floatEl.contains(a))) { keep = { id: a.id }; try { keep.s = a.selectionStart; keep.e = a.selectionEnd; } catch (x) { /* no caret */ } }
+    app.innerHTML = header(r) + (r.view === 'board' ? shell(boardView()) : r.view === 'timeline' ? shell(timelineView()) : r.view === 'settings' ? settingsView() : r.view === 'ticket' ? ticketView(r.id) : shell(backlogView()));
+    floatEl.innerHTML = ticketPopup() + (T.overlay === 'create' ? createDialog() : '') + menuHtml() + (T.toast ? '<div class="toast" role="status">' + esc(T.toast) + '</div>' : '');
+    document.title = (r.view === 'ticket' && ticket(r.id) ? r.id + ' ' + ticket(r.id).title : { board: 'Board', timeline: 'Timeline', settings: 'Settings', backlog: 'Backlog' }[r.view] || 'Backlog') + ' · Planner';
     var ns = document.querySelector('.side'); if (ns) ns.scrollTop = sideTop;
+    var np = document.getElementById('t-overlay'); if (np) np.scrollTop = poTop;
     var ng = document.getElementById('g-scroll');
     if (ng) { if (T.ganttInit && gs) ng.scrollLeft = gLeft; else { ng.scrollLeft = Math.max(0, (diffDays(T.gantt.min, today()) - 6) * T.gantt.W); T.ganttInit = true; } } else T.ganttInit = false;
     window.scrollTo(0, y);
@@ -421,7 +432,7 @@
     if (menu) { var b = menu.getBoundingClientRect(); if (b.right > innerWidth - 8) menu.style.left = Math.max(8, innerWidth - b.width - 8) + 'px'; if (b.bottom > innerHeight - 8) menu.style.top = Math.max(8, innerHeight - b.height - 8) + 'px'; }
   }
   function commit() { fitEpics(); save(); render(); }
-  function current() { var r = route(); return r.view === 'ticket' ? ticket(r.id) : (r.view === 'backlog' && S.ui.open ? ticket(S.ui.open) : null); }
+  function current() { var r = route(); return r.view === 'ticket' ? ticket(r.id) : (panelViews() && S.ui.open ? ticket(S.ui.open) : null); }
 
   /* ---------- menus ---------- */
   function openMenu(x, y, items) { T.menu = { x: x, y: y, items: items }; render(); }
@@ -431,7 +442,7 @@
     var t = ticket(id); if (!t) return;
     function root() {
       openMenu(x, y, [
-        { label: 'Open', run: function () { if (route().view === 'backlog') { S.ui.open = id; commit(); } else location.hash = 'ticket-' + id; } },
+        { label: 'Open', run: function () { openTicket(id); } },
         { label: 'Open full screen', run: function () { location.hash = 'ticket-' + id; } }, '-',
         { label: 'Move', sub: true, keep: true, run: function () {
           openMenu(x, y, [back(root), { label: 'Board', on: t.where === 'board', run: function () { moveTicket(id, 'board'); commit(); } },
@@ -475,6 +486,7 @@
     var mi = e.target.closest('[data-menu]');
     if (mi && T.menu) { var it = T.menu.items[Number(mi.dataset.menu)]; if (!it.keep) T.menu = null; it.run(); if (!it.keep) render(); return; }
     if (T.menu && !e.target.closest('.menu')) { T.menu = null; if (!e.target.closest('[data-act]')) { render(); } }
+    if (e.target.dataset && e.target.dataset.overlay === 'ticket') { S.ui.open = null; commit(); return; }
     if (e.target.dataset && e.target.dataset.overlay) { T.overlay = null; render(); return; }
     var el = e.target.closest('[data-act]'), t = current();
     if (el) {
@@ -489,6 +501,8 @@
         case 'inline-open': T.inline = d.list; T.refocus = 'in-title'; render(); break;
         case 'inline-close': T.inline = null; render(); break;
         case 'close-side': S.ui.open = null; commit(); break;
+        case 'open': openTicket(d.id); break;
+        case 'open-mode': S.settings.openIn = d.mode; commit(); break;
         case 'status-menu': statusMenu(el, t.status, function (id) { setField(t, 'status', id); }); break;
         case 'sub-status': (function () { var f = findSub(d.id); statusMenu(el, f.s.status, function (id) { if (f.s.status !== id) { log(f.t, 'changed sub-task ' + f.s.id + ' to ' + column(id).name); f.s.status = id; } }); })(); break;
         case 'sub-del': (function () { var f = findSub(d.id); f.t.subs.splice(f.i, 1); log(f.t, 'deleted sub-task ' + d.id); commit(); })(); break;
@@ -520,8 +534,8 @@
     if (e.target.closest('button, a, input, select, textarea, label')) return;
     var row = e.target.closest('[data-row]');
     if (row) { S.ui.open = S.ui.open === row.dataset.row ? null : row.dataset.row; S.ui.tab = 'c'; commit(); return; }
-    var card = e.target.closest('[data-card]'); if (card) { location.hash = 'ticket-' + card.dataset.card; return; }
-    var sc = e.target.closest('[data-subcard]'); if (sc) { location.hash = 'ticket-' + sc.dataset.parent; }
+    var card = e.target.closest('[data-card]'); if (card) { openTicket(card.dataset.card); return; }
+    var sc = e.target.closest('[data-subcard]'); if (sc) { openTicket(sc.dataset.parent); }
   });
   document.addEventListener('contextmenu', function (e) {
     var el = e.target.closest('[data-row], [data-card], [data-gt]'); if (!el) return;
@@ -551,17 +565,17 @@
     var tag = (e.target.tagName || '').toLowerCase(), typing = tag === 'input' || tag === 'textarea' || tag === 'select' || e.target.isContentEditable;
     if (e.key === 'Escape') {
       if (T.menu) { T.menu = null; render(); } else if (T.overlay) { T.overlay = null; render(); } else if (typing) { e.target.blur(); }
-      else if (T.inline || T.newEpic) { T.inline = null; T.newEpic = false; render(); } else if (S.ui.open && route().view === 'backlog') { S.ui.open = null; commit(); }
+      else if (T.inline || T.newEpic) { T.inline = null; T.newEpic = false; render(); } else if (S.ui.open && panelViews()) { S.ui.open = null; commit(); }
       return;
     }
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && e.target.id === 'cm') { e.preventDefault(); e.target.form.requestSubmit(); return; }
     if (e.key === 'Enter' && tag === 'input' && (e.target.dataset.f || e.target.dataset.subTitle || e.target.dataset.colName)) { e.target.blur(); return; }
-    if (e.key === 'Enter' && e.target.dataset && e.target.dataset.card) { location.hash = 'ticket-' + e.target.dataset.card; return; }
-    if (typing || e.ctrlKey || e.metaKey || e.altKey || T.overlay) return;
+    if (e.key === 'Enter' && e.target.dataset && e.target.dataset.card) { openTicket(e.target.dataset.card); return; }
+    if (typing || e.ctrlKey || e.metaKey || e.altKey || T.overlay || document.getElementById('t-overlay')) return;
     if (e.key === 'c' || e.key === 'C') { e.preventDefault(); T.overlay = 'create'; T.refocus = 'c-title'; render(); }
     else if ((e.key === 'e' || e.key === 'E') && route().view === 'backlog') { e.preventDefault(); S.ui.epicsOpen = !S.ui.epicsOpen; commit(); }
   });
-  window.addEventListener('hashchange', function () { T.ganttInit = false; T.menu = null; T.overlay = null; S.ui.tab = 'c'; window.scrollTo(0, 0); render(); });
+  window.addEventListener('hashchange', function () { T.ganttInit = false; T.menu = null; T.overlay = null; S.ui.open = null; S.ui.tab = 'c'; window.scrollTo(0, 0); render(); });
 
   /* ---------- drag and drop ---------- */
   function clearMarks() { document.querySelectorAll('.drop-before, .drop-after, .over, .drop').forEach(function (n) { n.classList.remove('drop-before', 'drop-after', 'over', 'drop'); }); }
@@ -616,8 +630,9 @@
     }
     function up() {
       document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up);
+      if (!moved) return; /* a plain click: let the click handler open the ticket */
       var days = snap();
-      if (moved) { T.noClick = true; setTimeout(function () { T.noClick = false; }, 50); }
+      T.noClick = true; setTimeout(function () { T.noClick = false; }, 50);
       if (moved && days) {
         if (kind === 't') { if (resize) resizeTicket(id, days); else moveTicketDates(id, days); log(ticket(id), (resize ? 'changed the due date by ' : 'moved the dates by ') + days + (Math.abs(days) === 1 ? ' day' : ' days')); }
         else if (resize) { var ep = epic(id), due = addDays(ep.due, days); ep.due = due < ep.start ? ep.start : due; }
