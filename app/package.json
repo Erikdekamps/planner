@@ -14,6 +14,7 @@
     "types": "tsc -p jsconfig.json",
     "test": "node --test \"tests/unit/*.test.js\"",
     "test:e2e": "playwright test",
+    "test:e2e:screens": "xvfb-run -a -s \"-screen 0 1440x900x24\" playwright test && xvfb-run -a -s \"-screen 0 800x600x24\" playwright test",
     "test:all": "npm run lint && npm run types && npm test && npm run test:e2e",
     "build": "electron-builder --publish never",
     "test:built": "node tests/built/smoke.js"

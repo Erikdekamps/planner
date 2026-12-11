@@ -1,4 +1,4 @@
-import { test, expect, REPO } from './fixtures.js';
+import { test, expect, REPO, openSettings } from './fixtures.js';
 
 test('the app opens one window with the backlog', async ({ app, page }) => {
   expect(app.windows()).toHaveLength(1);
@@ -30,7 +30,7 @@ test('the ticket files of the repo are read, and a broken one is reported', asyn
 });
 
 test('Settings shows what was found in the repo', async ({ page }) => {
-  await page.locator('a[href="#settings"]').click();
+  await openSettings(page);
   await expect(page.locator('#repo-info')).toContainText('2 ticket files, 1 epic, 1 file with a problem');
   await expect(page.locator('#repo-problems li')).toHaveText(/tickets\/PLN-3\.md: "priority" is urgent/);
 });

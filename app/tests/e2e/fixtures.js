@@ -55,14 +55,48 @@ export async function saved(page) {
   return page.evaluate(() => JSON.parse(localStorage.getItem('planner-mockup-v2')));
 }
 
-/** One saved ticket. */
+/** One saved ticket. Nothing when the app has not saved yet, so a test can wait for it with expect.poll. */
 export async function ticket(page, id) {
-  return (await saved(page)).tickets[id];
+  return (await saved(page))?.tickets[id];
+}
+
+/** Opens the menu under the user icon and goes to Settings. */
+export async function openSettings(page) {
+  await page.locator('#user-btn').click();
+  await page.locator('.menu button', { hasText: 'Settings' }).click();
+  await page.locator('.set-row').first().waitFor();
 }
 
 /** Picks an item from the menu that is open. */
 export async function pick(page, name) {
   await page.locator('.menu button', { hasText: name }).click();
+}
+
+// Scrolls an element to the middle of the window, clear of the top bar that stays in place.
+const toMiddle = (el) => el.scrollIntoView({ block: 'center', inline: 'nearest' });
+
+/**
+ * Drags one element onto another with real, slow mouse moves.
+ * A drag in the app is a real drag on the screen. One jump of the mouse is sometimes missed on Windows; many small moves are not.
+ * @param {import('@playwright/test').Page} page
+ * @param {import('@playwright/test').Locator} source
+ * @param {import('@playwright/test').Locator} target
+ * @param {{ x: number, y: number }} [at] where on the target to drop, from its top left; its middle when left out
+ */
+export async function dragOnto(page, source, target, at) {
+  await source.evaluate(toMiddle);
+  const from = await source.boundingBox();
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(from.x + from.width / 2 + 6, from.y + from.height / 2 + 6, { steps: 3 });
+  // Only now look for the target: on a small screen the page may have to scroll to show it.
+  await target.evaluate(toMiddle);
+  const to = await target.boundingBox();
+  const x = to.x + (at ? at.x : to.width / 2);
+  const y = to.y + (at ? at.y : to.height / 2);
+  await page.mouse.move(x, y, { steps: 12 });
+  await page.mouse.move(x, y + 1, { steps: 2 }); // one more move on the target, so it knows the mouse is over it
+  await page.mouse.up();
 }
 
 /** Drags with real mouse moves, by a number of pixels, from the middle or the right edge of an element. */

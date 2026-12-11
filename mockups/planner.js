@@ -6,11 +6,7 @@
     { id: 'me', name: 'You', av: 'ME' }, { id: 'mara', name: 'Mara', av: 'MK' },
     { id: 'jonas', name: 'Jonas', av: 'JB' }, { id: 'lin', name: 'Lin', av: 'LT' }
   ];
-  var EPIC_COLORS = [
-    { dot: '#6D3FC4', bg: '#EBE3FB', fg: '#4A2A8A' }, { dot: '#168A82', bg: '#D5F0EE', fg: '#0F5A55' },
-    { dot: '#C2337A', bg: '#FBE0EC', fg: '#8A1F4D' }, { dot: '#B7791F', bg: '#FCEFC7', fg: '#6B4A00' },
-    { dot: '#2B6CB0', bg: '#DBEAFE', fg: '#1E3A8A' }
-  ];
+  var EPIC_COUNT = 5; /* epic colours are ep-0 to ep-4 in the style sheet */
   var TYPES = ['Task', 'Story', 'Bug'];
   var PRIOS = ['High', 'Medium', 'Low'];
   var CATS = { todo: 'To do', prog: 'In progress', done: 'Done' };
@@ -56,7 +52,7 @@
       t('PLN-26', 'Task', 'Link commits to tickets by ID', 8, 'Medium', 'todo', 'mara', 'rl', 'backlog', { start: D(4), due: D(10) }),
       t('PLN-28', 'Story', 'Keyboard shortcuts for moving tickets', 2, 'Low', 'todo', 'jonas', 'dd', 'backlog', { start: D(12), due: D(15) })
     ];
-    var s = { next: 29, tickets: {}, board: [], backlog: [], settings: { openIn: 'sidebar', commentOrder: 'oldest' },
+    var s = { next: 29, tickets: {}, board: [], backlog: [], settings: { openIn: 'sidebar', commentOrder: 'oldest', theme: 'system' },
       columns: [{ id: 'todo', name: 'To do', cat: 'todo' }, { id: 'prog', name: 'In progress', cat: 'prog' }, { id: 'rev', name: 'In review', cat: 'prog' }, { id: 'done', name: 'Done', cat: 'done' }],
       epics: [{ id: 'dd', name: 'Drag and drop', color: 0, start: D(-4), due: D(15) }, { id: 'rl', name: 'Repo link', color: 1, start: D(-6), due: D(10) }, { id: 'tv', name: 'Ticket view', color: 2, start: D(-12), due: D(6) }],
       ui: { epicsOpen: true, epic: 'all', lanes: true, folded: {}, gFold: {}, zoom: 'days', open: null, tab: 'c', q: '' } };
@@ -65,9 +61,12 @@
   }
   var S;
   function load() {
-    try { var raw = localStorage.getItem(KEY); if (raw) { S = JSON.parse(raw); if (S && S.tickets && S.columns) { S.settings = S.settings || { openIn: 'sidebar' }; S.settings.commentOrder = S.settings.commentOrder || 'oldest'; S.ui.gFold = S.ui.gFold || {}; S.ui.zoom = S.ui.zoom || 'days'; return; } } } catch (e) { /* storage may be blocked */ }
+    try { var raw = localStorage.getItem(KEY); if (raw) { S = JSON.parse(raw); if (S && S.tickets && S.columns) { S.settings = S.settings || { openIn: 'sidebar' }; S.settings.commentOrder = S.settings.commentOrder || 'oldest'; S.settings.theme = S.settings.theme || 'system'; S.ui.gFold = S.ui.gFold || {}; S.ui.zoom = S.ui.zoom || 'days'; return; } } } catch (e) { /* storage may be blocked */ }
     S = seed();
   }
+  var THEMES = [{ id: 'light', name: 'Light' }, { id: 'dark', name: 'Dark' }, { id: 'system', name: 'Same as the computer' }];
+  /* 'system' leaves the choice to the computer: the style sheet then follows prefers-color-scheme. */
+  function applyTheme() { var th = S.settings.theme, root = document.documentElement; if (th === 'light' || th === 'dark') root.setAttribute('data-theme', th); else root.removeAttribute('data-theme'); }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* keep working without storage */ } }
 
   /* ---------- helpers ---------- */
@@ -94,8 +93,8 @@
   function who(id) { var p = person(id); return p ? avatar(id) + ' ' + esc(p.name) : '<span class="muted">Unassigned</span>'; }
   function statusChip(id, tag) { var c = column(id); return '<' + (tag || 'span') + ' class="chip c-' + c.cat + '">' + esc(c.name) + '</' + (tag || 'span') + '>'; }
   function prio(p) {
-    var m = { High: ['#B42318', '<path d="M4 8.5l4-4 4 4M4 12.5l4-4 4 4"/>'], Medium: ['#8A5A00', '<path d="M4 6h8M4 10h8"/>'], Low: ['#2F5FA8', '<path d="M4 3.5l4 4 4-4M4 7.5l4 4 4-4"/>'] }[p] || ['#4A5160', ''];
-    return '<svg class="pi" viewBox="0 0 16 16" role="img" aria-label="Priority: ' + esc(p) + '" style="stroke:' + m[0] + '"><title>Priority: ' + esc(p) + '</title>' + m[1] + '</svg>';
+    var m = { High: '<path d="M4 8.5l4-4 4 4M4 12.5l4-4 4 4"/>', Medium: '<path d="M4 6h8M4 10h8"/>', Low: '<path d="M4 3.5l4 4 4-4M4 7.5l4 4 4-4"/>' }[p] || '';
+    return '<svg class="pi p-' + String(p).toLowerCase() + '" viewBox="0 0 16 16" role="img" aria-label="Priority: ' + esc(p) + '"><title>Priority: ' + esc(p) + '</title>' + m + '</svg>';
   }
   function statusEdit(t) { var c = column(t.status); return '<button class="chip chip-btn c-' + c.cat + '" data-act="status-menu" data-id="' + t.id + '" aria-haspopup="true" aria-label="Status of ' + t.id + ': ' + esc(c.name) + '. Click to change" title="Change status">' + esc(c.name) + '</button>'; }
   function prioEdit(t) { return '<button class="mini-btn" data-act="prio-menu" data-id="' + t.id + '" aria-haspopup="true" aria-label="Priority of ' + t.id + ': ' + esc(t.priority) + '. Click to change">' + prio(t.priority) + '</button>'; }
@@ -105,8 +104,9 @@
       (pn ? avatar(t.assignee) : '<span class="av none" aria-hidden="true">+</span>') + (withName ? '<span' + (pn ? '' : ' class="muted"') + '>' + (pn ? esc(pn.name) : 'Unassigned') + '</span>' : '') + '</button>';
   }
   function pointsEdit(t, where) { return '<input class="pts" id="pts-' + where + '-' + t.id + '" data-points="' + t.id + '" type="number" min="0" inputmode="numeric" aria-label="Story points of ' + t.id + '" title="Story points" placeholder="-" value="' + (t.points ? esc(t.points) : '') + '">'; }
+  function statusChip2(t) { var c = column(t.status); return '<span class="chip c-' + c.cat + '">' + esc(c.name) + '</span>'; }
   function typeBtn(t) { return '<button class="type-btn" data-act="type-menu" data-id="' + t.id + '" aria-haspopup="true" aria-label="Type: ' + t.type + '. Click to change" title="' + t.type + '. Click to change">' + icon(t.type) + '</button>'; }
-  function epicTag(id) { var e = epic(id); if (!e) return ''; var c = EPIC_COLORS[e.color % EPIC_COLORS.length]; return '<span class="tag" style="background:' + c.bg + ';color:' + c.fg + '">' + esc(e.name) + '</span>'; }
+  function epicTag(id) { var e = epic(id); if (!e) return ''; return '<span class="tag ep-' + (e.color % EPIC_COUNT) + '">' + esc(e.name) + '</span>'; }
   function options(list, value) { return list.map(function (o) { var v = typeof o === 'string' ? o : o.id, n = typeof o === 'string' ? o : o.name; return '<option value="' + esc(v) + '"' + (v === value ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join(''); }
   function peopleOptions(value) { return '<option value="">Unassigned</option>' + options(PEOPLE, value); }
   function epicOptions(value) { return '<option value="">No epic</option>' + options(S.epics, value); }
@@ -207,7 +207,7 @@
       '<nav class="nav">' + a('backlog', 'Backlog', r.view === 'backlog') + a('board', 'Board view', r.view === 'board') + a('timeline', 'Timeline', r.view === 'timeline') +
       '<button class="btn primary" data-act="open-create" style="margin-left:8px">Create <kbd>C</kbd></button></nav>' +
       (r.view === 'backlog' ? '<label class="sr" for="q">Search tickets</label><input class="in" id="q" type="search" placeholder="Search tickets" value="' + esc(S.ui.q) + '" data-input="q" style="width:220px;height:34px">' : '') +
-      '<nav class="nav" style="flex:none">' + a('settings', 'Settings', r.view === 'settings') + '</nav>' + avatar('me', true) + '</header>';
+      '<button class="user-btn" id="user-btn" data-act="user-menu" aria-haspopup="true" aria-label="Your menu: settings and theme" title="Settings and theme">' + avatar('me', true) + '</button></header>';
   }
   function rowHtml(t, list) {
     return '<tr draggable="true" data-row="' + t.id + '" data-list="' + list + '" class="' + (S.ui.open === t.id ? 'sel' : '') + '">' +
@@ -233,10 +233,10 @@
     function b(id, inner, count) { return '<button class="epic' + (S.ui.epic === id ? ' on' : '') + '" data-act="pick-epic" data-id="' + id + '" data-epic-drop="' + id + '">' + inner + '<span class="small muted">' + count + '</span></button>'; }
     return '<aside class="epics"><div class="row" style="padding:0 10px 8px"><h2>Epics</h2><button class="btn small" data-act="toggle-epics">Hide <kbd>E</kbd></button></div>' +
       b('all', '<span class="spacer">All tickets</span>', all.length) +
-      S.epics.map(function (e) { return b(e.id, '<span class="dot" style="background:' + EPIC_COLORS[e.color % EPIC_COLORS.length].dot + '"></span><span class="spacer">' + esc(e.name) + '</span>', n(function (t) { return t.epic === e.id; })); }).join('') +
+      S.epics.map(function (e) { return b(e.id, '<span class="dot ep-' + (e.color % EPIC_COUNT) + '"></span><span class="spacer">' + esc(e.name) + '</span>', n(function (t) { return t.epic === e.id; })); }).join('') +
       b('none', '<span class="dot none"></span><span class="spacer">No epic</span>', n(function (t) { return !t.epic; })) +
       (T.newEpic ? '<form data-form="epic" class="field" style="padding:6px 10px"><label for="ne">Epic name</label><input class="in" id="ne" name="name" placeholder="Epic name" autocomplete="off"><div class="row"><button class="btn primary small" type="submit">Save</button><button class="btn small" type="button" data-act="epic-cancel">Cancel</button></div></form>'
-        : '<button class="epic" data-act="epic-new" style="font-weight:600;color:#2F4AC0">+ Create epic</button>') +
+        : '<button class="epic" data-act="epic-new" style="font-weight:600;color:var(--link)">+ Create epic</button>') +
       '<p class="small muted" style="margin:8px 10px 0;line-height:1.45">Click an epic to show only its tickets. Drag a ticket onto an epic to put it in.</p></aside>';
   }
   function backlogView() {
@@ -261,7 +261,7 @@
       (full ? '<a class="btn small" href="#backlog">Back to backlog</a>' : '<a class="small" href="#ticket-' + t.id + '">Open full screen</a><button class="icon-btn" data-act="close-side" aria-label="Close ticket"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>') + '</div>';
     var title = '<label class="sr" for="f-title">Summary</label><input class="title-in' + (full ? ' big' : '') + '" id="f-title" data-f="title" value="' + esc(t.title) + '">';
     var statusBtn = '<div class="field"><span class="k" id="l-status">Status</span><div><button class="status-btn c-' + column(t.status).cat + '" data-act="status-menu" data-id="' + t.id + '" aria-haspopup="true" aria-labelledby="l-status">' + esc(column(t.status).name) + ' <span aria-hidden="true">▾</span></button></div></div>';
-    var prioBtn = '<div class="field"><span class="k" id="l-prio">Priority</span><div><button class="btn small" id="f-priority" data-act="prio-menu" data-id="' + t.id + '" aria-haspopup="true" aria-label="Priority: ' + esc(t.priority) + '. Click to change">' + prio(t.priority) + '<span aria-hidden="true">▾</span></button></div></div>';
+    var prioBtn = '<div class="field"><span class="k" id="l-prio">Priority</span><div><button class="btn small prio-btn" id="f-priority" data-act="prio-menu" data-id="' + t.id + '" aria-haspopup="true" aria-label="Priority: ' + esc(t.priority) + '. Click to change">' + prio(t.priority) + '<span aria-hidden="true">▾</span></button></div></div>';
     var desc = '<div class="sect"><h3><label for="f-desc">Description</label></h3><textarea class="in ghost" id="f-desc" data-f="desc" rows="' + (full ? 5 : 4) + '" placeholder="Add a description" style="font-size:14px;line-height:1.55;margin:0 -10px;width:calc(100% + 20px)">' + esc(t.desc) + '</textarea></div>';
     var subs = '<div class="sect"><div class="row"><h3 class="spacer">Sub-tasks <span class="muted" style="font-weight:500">' + (t.subs.length ? done + ' of ' + t.subs.length + ' done' : 'none yet') + '</span></h3></div>' +
       t.subs.map(function (s) { return '<div class="sub">' + icon('Sub-task') + '<span class="id">' + s.id + '</span><input class="in ghost" aria-label="Sub-task ' + s.id + ' title" id="s-' + s.id + '" data-sub-title="' + s.id + '" value="' + esc(s.title) + '"><button class="chip c-' + column(s.status).cat + '" data-act="sub-status" data-id="' + s.id + '" title="Change status">' + esc(column(s.status).name) + '</button><button class="icon-btn danger" data-act="sub-del" data-id="' + s.id + '" aria-label="Delete sub-task ' + s.id + '" style="width:30px;height:30px">×</button></div>'; }).join('') +
@@ -270,7 +270,9 @@
     var links = '<div class="sect"><h3>Linked tickets</h3>' + t.links.map(function (l, i) { var o = ticket(l.id); return o ? '<div class="sub"><span class="muted">' + esc(l.rel) + '</span><button class="id link-id" data-act="open" data-id="' + o.id + '">' + o.id + '</button><span class="spacer" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(o.title) + '</span><button class="icon-btn danger" data-act="link-del" data-i="' + i + '" aria-label="Remove link to ' + o.id + '" style="width:30px;height:30px">×</button></div>' : ''; }).join('') +
       (others.length ? '<form class="row" data-form="link"><label class="sr" for="l-rel">Relation</label><select class="in" id="l-rel" name="rel" style="height:32px">' + options(['blocks', 'is blocked by', 'relates to'], 'blocks') + '</select><label class="sr" for="l-id">Ticket</label><select class="in" id="l-id" name="id" style="height:32px;flex:1;min-width:0">' + others.map(function (id) { return '<option value="' + id + '">' + id + ' ' + esc(ticket(id).title) + '</option>'; }).join('') + '</select><button class="btn small" type="submit">Link</button></form>' : '') + '</div>';
     function f(label, id, html) { return '<div class="field"><label for="' + id + '">' + label + '</label>' + html + '</div>'; }
-    var details = '<div class="details"><h3 style="font-size:13px">Details</h3><div class="grid2">' + statusBtn + prioBtn +
+    var shut = !!S.ui.detailsShut;
+    var details = '<div class="details"><h3 class="details-h"><button class="details-head" data-act="details-toggle" aria-expanded="' + (!shut) + '"><span aria-hidden="true" class="caret">' + (shut ? '▸' : '▾') + '</span>Details</button>' +
+      (shut ? '<span class="row details-sum">' + statusChip2(t) + prio(t.priority) + avatar(t.assignee) + '</span>' : '') + '</h3>' + (shut ? '</div>' : '<div class="grid2">' + statusBtn + prioBtn +
       f('Assignee', 'f-assignee', '<select class="in" id="f-assignee" data-f="assignee">' + peopleOptions(t.assignee) + '</select>') +
       f('Reporter', 'f-reporter', '<select class="in" id="f-reporter" data-f="reporter">' + options(PEOPLE, t.reporter) + '</select>') +
       f('Story point estimate', 'f-points', '<input class="in" id="f-points" data-f="points" type="number" min="0" value="' + esc(t.points) + '">') +
@@ -278,15 +280,15 @@
       f('Labels', 'f-labels', '<input class="in" id="f-labels" data-f="labels" placeholder="comma, separated" value="' + esc(t.labels.join(', ')) + '">') +
       f('Lives in', 'f-where', '<select class="in" id="f-where" data-where="1">' + options([{ id: 'board', name: 'Board' }, { id: 'backlog', name: 'Backlog' }], t.where) + '</select>') +
       f('Start date', 'f-start', '<input class="in" id="f-start" data-f="start" type="date" value="' + esc(t.start) + '">') +
-      f('Due date', 'f-due', '<input class="in" id="f-due" data-f="due" type="date" value="' + esc(t.due) + '">') + '</div>' +
-      '<div class="field"><span class="k">Branch</span><span class="id">' + esc(t.branch || t.id + '-' + t.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 28)) + '</span></div></div>';
-    var commits = (t.commits && t.commits.length) ? '<div class="sect"><h3>Commits</h3>' + t.commits.map(function (c) { return '<div class="row" style="gap:10px"><span class="id" style="color:#2F4AC0">' + c.sha + '</span><span>' + esc(c.msg) + '</span></div>'; }).join('') + '</div>' : '';
+      f('Due date', 'f-due', '<input class="in" id="f-due" data-f="due" type="date" value="' + esc(t.due) + '">') +
+      '<div class="field"><span class="k">Branch</span><span class="id branch">' + esc(t.branch || t.id + '-' + t.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 28)) + '</span></div></div></div>');
+    var commits = (t.commits && t.commits.length) ? '<div class="sect"><h3>Commits</h3>' + t.commits.map(function (c) { return '<div class="row" style="gap:10px"><span class="id" style="color:var(--link)">' + c.sha + '</span><span>' + esc(c.msg) + '</span></div>'; }).join('') + '</div>' : '';
     var tabC = S.ui.tab !== 'h';
-    var activity = '<div class="sect" style="gap:20px' + (full ? ';padding-top:28px;border-top:1px solid #E0E3E9' : '') + '"><div class="tabs"><h3 class="spacer">Activity</h3><button class="tab' + (tabC ? ' on' : '') + '" data-act="tab" data-tab="c">Comments ' + t.comments.length + '</button><button class="tab' + (tabC ? '' : ' on') + '" data-act="tab" data-tab="h">History</button></div>' +
+    var activity = '<div class="sect" style="gap:20px' + (full ? ';padding-top:28px;border-top:1px solid var(--line)' : '') + '"><div class="tabs"><h3 class="spacer">Activity</h3><button class="tab' + (tabC ? ' on' : '') + '" data-act="tab" data-tab="c">Comments ' + t.comments.length + '</button><button class="tab' + (tabC ? '' : ' on') + '" data-act="tab" data-tab="h">History</button></div>' +
       (tabC ? '<form class="comment" data-form="comment">' + avatar('me', true) + '<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:8px"><label class="sr" for="cm">Write a comment</label><textarea class="in" id="cm" name="body" rows="2" placeholder="Write a comment" style="font-size:14px;border-radius:8px"></textarea><div class="row"><span class="spacer small muted">Ctrl + Enter to send</span><button class="btn primary" type="submit">Comment</button></div></div></form>' +
         '<div class="comments">' + (S.settings.commentOrder === 'newest' ? t.comments.slice().reverse() : t.comments).map(function (c) { var p = person(c.who) || { name: 'Someone' }; return '<article class="comment' + (c.reply ? ' reply' : '') + '">' + avatar(c.who, true) + '<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px"><div class="row" style="align-items:baseline"><strong style="font-size:14px">' + esc(p.name) + '</strong><span class="small muted">' + rel(c.at) + '</span></div><p>' + esc(c.body) + '</p><div class="row" style="gap:14px">' + (c.who === 'me' ? '<button class="link-btn" data-act="comment-del" data-id="' + c.id + '">Delete</button>' : '<button class="link-btn" data-act="comment-reply" data-name="' + esc(p.name) + '">Reply</button>') + '</div></div></article>'; }).join('') + '</div>'
         : '<div class="hist">' + t.history.slice().reverse().map(function (h) { return '<div><strong>' + esc((person(h.who) || { name: 'Someone' }).name) + '</strong> ' + esc(h.text) + ' <span class="small muted">' + rel(h.at) + '</span></div>'; }).join('') + '</div>') + '</div>';
-    var foot = '<div class="row"><p class="small muted spacer">Created ' + rel(t.created) + ' · Updated ' + rel(t.updated) + '</p><button class="btn small" data-act="ticket-del" data-id="' + t.id + '" style="color:#B42318">Delete ticket</button></div>';
+    var foot = '<div class="row"><p class="small muted spacer">Created ' + rel(t.created) + ' · Updated ' + rel(t.updated) + '</p><button class="btn small" data-act="ticket-del" data-id="' + t.id + '" style="color:var(--danger)">Delete ticket</button></div>';
     if (popup) return head + '<div class="two pop"><div class="col-main" style="gap:20px">' + title + desc + subs + links + commits + activity + '</div><div class="col-side sect" style="gap:16px">' + details + foot + '</div></div>';
     if (!full) return head + title + details + desc + subs + links + commits + activity + foot;
     return '<div class="row small muted"><a href="#backlog">' + (t.where === 'board' ? 'Board' : 'Backlog') + '</a><span>/</span>' + (t.epic ? epicTag(t.epic) + '<span>/</span>' : '') + typeBtn(t) + '<span class="id">' + t.id + '</span><span class="spacer"></span><a class="btn small" href="#backlog">Back to backlog</a></div>' +
@@ -354,9 +356,9 @@
     rows.forEach(function (r, n) {
       var top = n * ROW;
       if (r.epic || r.none) {
-        var key = r.epic ? r.epic.id : '_none', folded = !!S.ui.gFold[key], c = r.epic ? EPIC_COLORS[r.epic.color % EPIC_COLORS.length] : null;
-        left += '<button class="g-row g-epic" data-act="g-fold" data-key="' + key + '" aria-expanded="' + (!folded) + '"><span aria-hidden="true" class="muted" style="width:12px">' + (folded ? '▸' : '▾') + '</span>' + (c ? '<span class="dot" style="background:' + c.dot + '"></span>' : '<span class="dot none"></span>') + '<strong class="g-name">' + (r.epic ? esc(r.epic.name) : 'No epic') + '</strong><span class="small muted">' + r.count + '</span></button>';
-        if (r.epic && r.epic.start && r.epic.due) bars += '<div class="g-bar g-ebar" data-g="e" data-id="' + r.epic.id + '" title="' + esc(r.epic.name) + ': ' + r.epic.start + ' to ' + r.epic.due + '" style="top:' + (top + 12) + 'px;left:' + x(r.epic.start) + 'px;width:' + (diffDays(r.epic.start, r.epic.due) + 1) * W + 'px;background:' + c.bg + ';border-color:' + c.dot + ';color:' + c.fg + '"><span class="g-label">' + esc(r.epic.name) + '</span><span class="g-handle" data-g-resize="1"></span></div>';
+        var key = r.epic ? r.epic.id : '_none', folded = !!S.ui.gFold[key], c = r.epic ? 'ep-' + (r.epic.color % EPIC_COUNT) : null;
+        left += '<button class="g-row g-epic" data-act="g-fold" data-key="' + key + '" aria-expanded="' + (!folded) + '"><span aria-hidden="true" class="muted" style="width:12px">' + (folded ? '▸' : '▾') + '</span>' + (c ? '<span class="dot ' + c + '"></span>' : '<span class="dot none"></span>') + '<strong class="g-name">' + (r.epic ? esc(r.epic.name) : 'No epic') + '</strong><span class="small muted">' + r.count + '</span></button>';
+        if (r.epic && r.epic.start && r.epic.due) bars += '<div class="g-bar g-ebar ' + c + '" data-g="e" data-id="' + r.epic.id + '" title="' + esc(r.epic.name) + ': ' + r.epic.start + ' to ' + r.epic.due + '" style="top:' + (top + 12) + 'px;left:' + x(r.epic.start) + 'px;width:' + (diffDays(r.epic.start, r.epic.due) + 1) * W + 'px"><span class="g-label">' + esc(r.epic.name) + '</span><span class="g-handle" data-g-resize="1"></span></div>';
         else if (r.epic) bars += '<button class="btn small g-add" data-act="g-add-epic" data-id="' + r.epic.id + '" style="top:' + (top + 5) + 'px;left:' + (x(now) + 6) + 'px">+ Add dates</button>';
       } else {
         var t = r.t, cat = column(t.status).cat;
@@ -385,7 +387,7 @@
       '<div class="g-right" id="g-scroll"><div class="g-head" style="width:' + width + 'px">' + months + dayRow + '</div>' +
       '<div class="g-body" style="width:' + width + 'px;height:' + H + 'px">' + shade + '<div class="g-now" style="left:' + (x(now) + W / 2) + 'px"></div>' +
       rows.map(function (r, n) { return '<div class="g-line' + (r.t ? '' : ' head') + '" style="top:' + n * ROW + 'px"></div>'; }).join('') +
-      '<svg class="g-arrows" width="' + width + '" height="' + H + '" aria-hidden="true"><defs><marker id="ah" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0L8 4L0 8z" fill="#5B6270"/></marker><marker id="ah-late" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0L8 4L0 8z" fill="#B42318"/></marker></defs>' + arrows + '</svg>' + bars + '</div></div></section>' +
+      '<svg class="g-arrows" width="' + width + '" height="' + H + '" aria-hidden="true"><defs><marker id="ah" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0L8 4L0 8z"/></marker><marker id="ah-late" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0L8 4L0 8z"/></marker></defs>' + arrows + '</svg>' + bars + '</div></div></section>' +
       '<p class="small muted" style="line-height:1.5">Drag a bar to move it. Drag its right edge to make it longer or shorter. Everything that depends on it moves along. Drag an epic to move all its tickets. Right-click a ticket and pick Depends on to link two tickets. A red arrow means a ticket starts before the one it waits for is done.</p></main>';
   }
   function settingsView() {
@@ -399,9 +401,11 @@
       '<p class="small muted">Changes save right away. Deleting a column moves its tickets to the first column.</p>' +
       '<h2 style="font-size:15px;margin-top:12px">Tickets</h2><section class="panel" style="padding:16px;display:flex;flex-wrap:wrap;align-items:center;gap:12px"><div class="spacer"><strong>Open tickets in</strong><p class="small muted">Used on the Backlog, the Board view and the Timeline.</p></div>' +
       '<div class="seg" role="group" aria-label="Open tickets in"><button class="' + (S.settings.openIn !== 'popup' ? 'on' : '') + '" data-act="open-mode" data-mode="sidebar" aria-pressed="' + (S.settings.openIn !== 'popup') + '">Sidebar</button><button class="' + (S.settings.openIn === 'popup' ? 'on' : '') + '" data-act="open-mode" data-mode="popup" aria-pressed="' + (S.settings.openIn === 'popup') + '">Popup</button></div></section>' +
+      '<h2 style="font-size:15px;margin-top:12px">Look</h2><section class="panel" style="padding:16px;display:flex;flex-wrap:wrap;align-items:center;gap:12px"><div class="spacer"><strong>Theme</strong><p class="small muted">Light, dark, or the same as the computer.</p></div>' +
+      '<div class="seg" role="group" aria-label="Theme">' + THEMES.map(function (th) { return '<button class="' + (S.settings.theme === th.id ? 'on' : '') + '" data-act="set" data-key="theme" data-val="' + th.id + '" aria-pressed="' + (S.settings.theme === th.id) + '">' + th.name + '</button>'; }).join('') + '</div></section>' +
       '<section class="panel" style="padding:16px;display:flex;flex-wrap:wrap;align-items:center;gap:12px"><div class="spacer"><strong>Comment order</strong><p class="small muted">Which comment shows at the top of a ticket.</p></div>' +
       '<div class="seg" role="group" aria-label="Comment order"><button class="' + (S.settings.commentOrder !== 'newest' ? 'on' : '') + '" data-act="set" data-key="commentOrder" data-val="oldest" aria-pressed="' + (S.settings.commentOrder !== 'newest') + '">Oldest first</button><button class="' + (S.settings.commentOrder === 'newest' ? 'on' : '') + '" data-act="set" data-key="commentOrder" data-val="newest" aria-pressed="' + (S.settings.commentOrder === 'newest') + '">Newest first</button></div></section>' +
-      '<section class="panel" style="padding:16px;display:flex;align-items:center;gap:12px"><div class="spacer"><strong>Demo data</strong><p class="small muted">Put all tickets, epics and columns back to how the mockup started.</p></div><button class="btn" data-act="reset" style="color:#B42318">Reset demo data</button></section></main>';
+      '<section class="panel" style="padding:16px;display:flex;align-items:center;gap:12px"><div class="spacer"><strong>Demo data</strong><p class="small muted">Put all tickets, epics and columns back to how the mockup started.</p></div><button class="btn" data-act="reset" style="color:var(--danger)">Reset demo data</button></section></main>';
   }
   function ticketView(id) {
     var t = ticket(id);
@@ -449,7 +453,7 @@
     var menu = floatEl.querySelector('.menu');
     if (menu) { var b = menu.getBoundingClientRect(); if (b.right > innerWidth - 8) menu.style.left = Math.max(8, innerWidth - b.width - 8) + 'px'; if (b.bottom > innerHeight - 8) menu.style.top = Math.max(8, innerHeight - b.height - 8) + 'px'; }
   }
-  function commit() { fitEpics(); save(); render(); }
+  function commit() { fitEpics(); save(); applyTheme(); render(); }
   function current() { var r = route(); return r.view === 'ticket' ? ticket(r.id) : (panelViews() && S.ui.open ? ticket(S.ui.open) : null); }
 
   /* ---------- menus ---------- */
@@ -519,6 +523,12 @@
         case 'inline-open': T.inline = d.list; T.refocus = 'in-title'; render(); break;
         case 'inline-close': T.inline = null; render(); break;
         case 'close-side': S.ui.open = null; commit(); break;
+        case 'user-menu': (function () {
+          var b = el.getBoundingClientRect();
+          openMenu(b.right - 210, b.bottom + 6, [{ label: 'Settings', on: route().view === 'settings', run: function () { location.hash = 'settings'; } }, '-'].concat(THEMES.map(function (th) {
+            return { label: th.name, on: S.settings.theme === th.id, run: function () { S.settings.theme = th.id; commit(); } }; })));
+        })(); break;
+        case 'details-toggle': S.ui.detailsShut = !S.ui.detailsShut; commit(); break;
         case 'type-menu': (function () { var x = ticket(d.id), b = el.getBoundingClientRect(); openMenu(b.left, b.bottom + 4, TYPES.map(function (ty) { return { html: '<span class="row">' + icon(ty) + ty + '</span>', on: x.type === ty, run: function () { setField(x, 'type', ty); commit(); } }; })); })(); break;
         case 'prio-menu': (function () { var x = ticket(d.id), b = el.getBoundingClientRect(); openMenu(b.left, b.bottom + 4, PRIOS.map(function (pr) { return { html: '<span class="row">' + prio(pr) + pr + '</span>', on: x.priority === pr, run: function () { setField(x, 'priority', pr); commit(); } }; })); })(); break;
         case 'set': S.settings[d.key] = d.val; commit(); break;
@@ -668,5 +678,5 @@
     document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up);
   });
 
-  load(); render();
+  load(); applyTheme(); render();
 })();

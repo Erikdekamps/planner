@@ -13,6 +13,33 @@ test('the details show one field per row, with the status inside', async ({ page
   expect(b.y).toBeGreaterThan(a.y + a.height - 1); // under each other, not side by side
 });
 
+test('the details line up: every label starts at the same place, and so does every value', async ({ page }) => {
+  const lefts = (selector) => page.locator(selector).evaluateAll((els) => [...new Set(els.map((el) => Math.round(el.getBoundingClientRect().left)))]);
+  expect(await lefts('.side .grid2 > .field > :first-child')).toHaveLength(1);
+  expect(await lefts('.side .grid2 > .field > :last-child')).toHaveLength(1);
+  const labels = await page.locator('.side .grid2 > .field > :first-child').allTextContents();
+  expect(labels).toEqual(['Status', 'Priority', 'Assignee', 'Reporter', 'Story point estimate', 'Parent epic', 'Labels', 'Lives in', 'Start date', 'Due date', 'Branch']);
+});
+
+test('the fields that you type or pick in are all the same width', async ({ page }) => {
+  const widths = await page.locator('.side .grid2 .in').evaluateAll((els) => [...new Set(els.map((el) => Math.round(el.getBoundingClientRect().width)))]);
+  expect(widths).toHaveLength(1);
+});
+
+test('the details fold shut and open again, and stay that way for the next ticket', async ({ page }) => {
+  const head = page.locator('.side [data-act="details-toggle"]');
+  await expect(head).toHaveAttribute('aria-expanded', 'true');
+  await head.click();
+  await expect(page.locator('.side .grid2')).toHaveCount(0);
+  await expect(head).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('.side .details')).toContainText('In progress'); // the status still shows when shut
+  await page.locator('tr[data-row="PLN-11"] td:nth-child(3)').click();
+  await expect(page.locator('.side #f-title')).toHaveValue('Store tickets as files in the repo');
+  await expect(page.locator('.side .grid2')).toHaveCount(0);
+  await page.locator('.side [data-act="details-toggle"]').click();
+  await expect(page.locator('.side .grid2')).toHaveCount(1);
+});
+
 test('status, priority and type change from the ticket', async ({ page }) => {
   await page.locator('.side .status-btn').click();
   await pick(page, 'Done');
