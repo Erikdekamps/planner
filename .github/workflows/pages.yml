@@ -1,3 +1,11 @@
+# Puts the mockups folder on GitHub Pages on every push to main.
+#
+# Two jobs, one after the other:
+#   build    uploads the site
+#   deploy   publishes what build uploaded
+#
+# They are apart on purpose. In one job, the deploy step asked GitHub for the upload a second after it was made,
+# and twice got "not found" back. A new job starts a little later, when the upload is there.
 name: Deploy mockup to GitHub Pages
 
 on:
@@ -15,13 +23,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    timeout-minutes: 5
     steps:
-      - name: Checkout
+      - name: Check out the repo
         uses: actions/checkout@v7
       - name: Set up Pages
         uses: actions/configure-pages@v6
@@ -29,6 +35,15 @@ jobs:
         uses: actions/upload-pages-artifact@v5
         with:
           path: mockups
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v5
