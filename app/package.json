@@ -1,0 +1,74 @@
+{
+  "name": "planner",
+  "productName": "Planner",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A task planner that lives inside a git repository.",
+  "author": "Erik de Kamps",
+  "license": "GPL-3.0-only",
+  "type": "module",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "lint": "eslint .",
+    "types": "tsc -p jsconfig.json",
+    "test": "node --test \"tests/unit/*.test.js\"",
+    "test:e2e": "playwright test",
+    "test:all": "npm run lint && npm run types && npm test && npm run test:e2e",
+    "build": "electron-builder --publish never",
+    "test:built": "node tests/built/smoke.js"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.65.2",
+    "@types/node": "22.20.8",
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0",
+    "eslint": "10.16.0",
+    "globals": "17.15.0",
+    "typescript": "7.0.2"
+  },
+  "build": {
+    "appId": "nl.erikdekamps.planner",
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.productivity"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Office"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "Planner-Setup-${version}.${ext}"
+    }
+  },
+  "overrides": {
+    "glob": "^15.0.3",
+    "minimatch": "^11.0.12",
+    "tar": "^8.0.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Erikdekamps/planner.git",
+    "directory": "app"
+  }
+}

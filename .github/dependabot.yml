@@ -1,0 +1,52 @@
+# Dependabot opens pull requests when the app's tools or the GitHub Actions have a new version.
+# Every such pull request runs all the app tests (.github/workflows/app-test.yml) like any other.
+#
+# - Once a week, on Monday morning.
+# - A new version must be 14 days old before a pull request is opened, so a bad release
+#   is usually pulled before it reaches this repo.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /app
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Europe/Amsterdam
+    cooldown:
+      default-days: 14
+    versioning-strategy: increase # versions are pinned exactly; keep them that way
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "App tools"
+    groups:
+      electron:
+        patterns:
+          - "electron"
+          - "electron-builder"
+      playwright:
+        patterns:
+          - "@playwright/test"
+      other:
+        patterns:
+          - "*"
+        exclude-patterns:
+          - "electron"
+          - "electron-builder"
+          - "@playwright/test"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Europe/Amsterdam
+    cooldown:
+      default-days: 14
+    commit-message:
+      prefix: "GitHub Actions"
+    groups:
+      actions:
+        patterns:
+          - "*"

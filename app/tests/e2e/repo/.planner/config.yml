@@ -1,0 +1,7 @@
+prefix: PLN
+columns:
+  - { id: todo, name: To do, counts_as: todo }
+  - { id: in-progress, name: In progress, counts_as: in-progress }
+  - { id: done, name: Done, counts_as: done }
+people:
+  - { id: mara, name: Mara }

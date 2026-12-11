@@ -1,0 +1,109 @@
+import { test, expect, ticket, pick } from './fixtures.js';
+
+test.beforeEach(async ({ page }) => {
+  await page.locator('tr[data-row="PLN-14"] td:nth-child(3)').click();
+  await page.locator('.side').waitFor();
+});
+
+test('the details show one field per row, with the status inside', async ({ page }) => {
+  await expect(page.locator('.side .details .status-btn')).toHaveCount(1);
+  await expect(page.locator('.side .status-btn')).toHaveCount(1);
+  const a = await page.locator('#f-assignee').boundingBox();
+  const b = await page.locator('#f-reporter').boundingBox();
+  expect(b.y).toBeGreaterThan(a.y + a.height - 1); // under each other, not side by side
+});
+
+test('status, priority and type change from the ticket', async ({ page }) => {
+  await page.locator('.side .status-btn').click();
+  await pick(page, 'Done');
+  await page.locator('#f-priority').click();
+  await pick(page, 'Low');
+  await page.locator('.side .type-btn').click();
+  await pick(page, 'Bug');
+  await expect.poll(() => ticket(page, 'PLN-14')).toMatchObject({ status: 'done', priority: 'Low', type: 'Bug' });
+});
+
+test('title, points, epic and dates can be changed', async ({ page }) => {
+  await page.locator('#f-title').fill('A new title');
+  await page.locator('#f-title').press('Enter');
+  await page.locator('#f-points').fill('13');
+  await page.locator('#f-points').press('Enter');
+  await page.locator('#f-epic').selectOption('rl');
+  await expect.poll(() => ticket(page, 'PLN-14')).toMatchObject({ title: 'A new title', points: 13, epic: 'rl' });
+  await expect(page.locator('tr[data-row="PLN-14"]')).toContainText('A new title');
+});
+
+test('story points cannot go below zero', async ({ page }) => {
+  await page.locator('#f-points').fill('-4');
+  await page.locator('#f-points').press('Enter');
+  await expect.poll(async () => (await ticket(page, 'PLN-14')).points).toBe(0);
+});
+
+test('a sub-task is added, gets the next number, and can change status and go', async ({ page }) => {
+  await page.locator('#new-sub').fill('Write tests');
+  await page.locator('#new-sub').press('Enter');
+  await expect(page.locator('#new-sub')).toBeFocused();
+  let subs = (await ticket(page, 'PLN-14')).subs;
+  expect(subs.at(-1)).toMatchObject({ id: 'PLN-29', title: 'Write tests', status: 'todo' });
+  await page.locator('[data-act="sub-status"][data-id="PLN-29"]').click();
+  await pick(page, 'Done');
+  await expect(page.locator('.side')).toContainText('2 of 3 done');
+  await page.locator('[data-act="sub-del"][data-id="PLN-29"]').click();
+  subs = (await ticket(page, 'PLN-14')).subs;
+  expect(subs.map((s) => s.id)).toEqual(['PLN-15', 'PLN-16']);
+});
+
+test('a comment is sent with Ctrl+Enter, and your own comment can be deleted', async ({ page }) => {
+  await page.locator('#cm').fill('Looks good');
+  await page.locator('#cm').press('Control+Enter');
+  await expect(page.locator('.comments article')).toHaveCount(5);
+  await expect(page.locator('.comments article').last()).toContainText('Looks good');
+  await expect(page.locator('#cm')).toHaveValue('');
+  await page.locator('[data-act="comment-del"]').click();
+  await expect(page.locator('.comments article')).toHaveCount(4);
+});
+
+test('an empty comment is not sent', async ({ page }) => {
+  await page.locator('form[data-form="comment"] button[type=submit]').click();
+  await expect(page.locator('.comments article')).toHaveCount(4);
+});
+
+test('Reply starts the comment with the name', async ({ page }) => {
+  await page.locator('[data-act="comment-reply"]').first().click();
+  await expect(page.locator('#cm')).toHaveValue('@Jonas ');
+  await expect(page.locator('#cm')).toBeFocused();
+});
+
+test('a comment being typed survives a change elsewhere on the ticket', async ({ page }) => {
+  await page.locator('#cm').fill('half a thought');
+  await page.locator('.side .status-btn').click();
+  await pick(page, 'Done');
+  await expect(page.locator('#cm')).toHaveValue('half a thought');
+});
+
+test('History lists what changed, newest first', async ({ page }) => {
+  await page.locator('#f-priority').click();
+  await pick(page, 'Low');
+  await page.locator('.tab', { hasText: 'History' }).click();
+  await expect(page.locator('.hist > div').first()).toContainText('changed Priority from High to Low');
+});
+
+test('a linked ticket opens when its number is clicked, and a link can be removed', async ({ page }) => {
+  await page.locator('.side [data-act="open"][data-id="PLN-22"]').click();
+  await expect(page.locator('.side #f-title')).toHaveValue('Sort cards up and down inside a column');
+  await page.locator('tr[data-row="PLN-14"] td:nth-child(3)').click();
+  await page.locator('[data-act="link-del"]').click();
+  await expect.poll(async () => (await ticket(page, 'PLN-14')).links).toEqual([]);
+});
+
+test('Open full screen shows the ticket on its own page', async ({ page }) => {
+  await page.locator('.side a', { hasText: 'Open full screen' }).click();
+  await expect(page.locator('.main.detail #f-title')).toHaveValue('Drag rows between Backlog and Board');
+  await expect(page).toHaveTitle(/PLN-14/);
+});
+
+test('Delete ticket removes it and closes the sidebar', async ({ page }) => {
+  await page.locator('.side [data-act="ticket-del"]').click();
+  await expect(page.locator('.side')).toHaveCount(0);
+  await expect(page.locator('tr[data-row="PLN-14"]')).toHaveCount(0);
+});

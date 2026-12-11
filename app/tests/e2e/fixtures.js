@@ -1,0 +1,81 @@
+/**
+ * What every app test starts with: the Electron app, freshly started, and its window.
+ *
+ *   import { test, expect, saved } from './fixtures.js';
+ *   test('…', async ({ page }) => { … });
+ *
+ * - Each test gets its own profile folder, so saved data never leaks between tests.
+ * - The app reads the ticket files of tests/e2e/repo.
+ * - Any error the page throws fails the test.
+ */
+import { test as base, expect, _electron as electron } from '@playwright/test';
+import { fileURLToPath } from 'node:url';
+
+const APP = fileURLToPath(new URL('../..', import.meta.url));
+export const REPO = fileURLToPath(new URL('./repo', import.meta.url));
+// A font that cannot load (no network in the tests) is not a fault of the app.
+const HARMLESS = /fonts\.(googleapis|gstatic)\.com|ERR_INTERNET_DISCONNECTED|ERR_NAME_NOT_RESOLVED|ERR_TUNNEL|ERR_PROXY|net::ERR_/;
+
+/**
+ * @typedef {import('@playwright/test').PlaywrightTestArgs & import('@playwright/test').PlaywrightTestOptions & { app: import('@playwright/test').ElectronApplication }} AppFixtures
+ * @typedef {import('@playwright/test').PlaywrightWorkerArgs & import('@playwright/test').PlaywrightWorkerOptions} WorkerFixtures
+ */
+/** @type {import('@playwright/test').TestType<AppFixtures, WorkerFixtures>} */
+export const test = /** @type {any} */ (base).extend({
+  /** The running app. */
+  // eslint-disable-next-line no-empty-pattern
+  app: async ({}, use, testInfo) => {
+    const args = [APP, `--user-data-dir=${testInfo.outputPath('profile')}`];
+    // A Linux test machine has no sandbox helper set up for Electron.
+    if (process.platform === 'linux') args.push('--no-sandbox');
+    const app = await electron.launch({ args, env: { ...process.env, PLANNER_REPO: REPO } });
+    await use(app);
+    await app.close();
+  },
+  /** The app's window, with the first screen drawn. */
+  page: async ({ app }, use) => {
+    const page = await app.firstWindow();
+    const errors = [];
+    page.on('pageerror', (err) => errors.push(String(err)));
+    page.on('console', (msg) => {
+      if (msg.type() === 'error' && !HARMLESS.test(msg.text())) errors.push(msg.text());
+    });
+    await page.locator('.top').waitFor();
+    await use(page);
+    expect(errors, 'the page threw an error').toEqual([]);
+  },
+});
+
+export { expect };
+
+/** The data the screens saved. */
+export async function saved(page) {
+  return page.evaluate(() => JSON.parse(localStorage.getItem('planner-mockup-v2')));
+}
+
+/** One saved ticket. */
+export async function ticket(page, id) {
+  return (await saved(page)).tickets[id];
+}
+
+/** Picks an item from the menu that is open. */
+export async function pick(page, name) {
+  await page.locator('.menu button', { hasText: name }).click();
+}
+
+/** Drags with real mouse moves, by a number of pixels, from the middle or the right edge of an element. */
+export async function dragBy(page, selector, dx, { edge = false } = {}) {
+  const box = await page.locator(selector).boundingBox();
+  const x = box.x + (edge ? box.width - 3 : box.width / 2);
+  const y = box.y + box.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + dx / 2, y);
+  await page.mouse.move(x + dx, y);
+  await page.mouse.up();
+}
+
+/** Days from one YYYY-MM-DD date to another. */
+export function days(from, to) {
+  return Math.round((Date.parse(to) - Date.parse(from)) / 86400000);
+}
