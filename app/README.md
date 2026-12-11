@@ -24,6 +24,7 @@ npm start
 | --- | --- |
 | `src/main.js` | The Electron main process: the window, and what the screens may ask the computer. |
 | `src/preload.cjs` | The only door between the screens and the computer. |
+| `src/updater.js` | Looks for a newer release on GitHub and installs it. Installed Windows app only. |
 | `src/renderer/` | The screens. Plain HTML, CSS and JavaScript, no build step. |
 | `src/core/` | The logic, with no screen and no Electron in it: dates, ticket files, ids, order, dependencies, the `.planner` folder. |
 | `tests/unit/` | Unit tests of `src/core`. Node only, milliseconds. |
@@ -53,5 +54,13 @@ The installer is built on GitHub (`.github/workflows/app-release.yml`):
 
 - **A release**: set the version in `package.json`, merge, then push a tag `app-v<version>`, for example `app-v0.1.0`. The installer appears on the repo's Releases page.
 - **A try-out build**: in the Actions tab, open "App release" and press "Run workflow". The installer is kept with that run for 14 days.
+
+## Updates
+
+The installed Windows app updates itself (`src/updater.js`). At start, and every six hours, it looks at the newest release on GitHub. A newer version is downloaded in the background. A note then offers "Restart and update"; without that it installs when the app closes.
+
+- Only a release counts: a pushed tag `app-v<version>`. A try-out build is never picked up.
+- A release marked as pre-release is skipped.
+- An app installed before this was added has to be installed by hand one more time.
 
 The installer is not signed. Windows shows "Windows protected your PC" the first time: click "More info", then "Run anyway".

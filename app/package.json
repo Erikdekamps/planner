@@ -55,6 +55,11 @@
       ],
       "category": "Office"
     },
+    "publish": {
+      "provider": "github",
+      "owner": "Erikdekamps",
+      "repo": "planner"
+    },
     "nsis": {
       "oneClick": false,
       "perMachine": false,
@@ -71,5 +76,8 @@
     "type": "git",
     "url": "https://github.com/Erikdekamps/planner.git",
     "directory": "app"
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11"
   }
 }

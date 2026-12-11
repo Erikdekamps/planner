@@ -19,6 +19,18 @@ export const REPO = resolve(fileURLToPath(new URL('./repo', import.meta.url)));
 const HARMLESS = /fonts\.(googleapis|gstatic)\.com|ERR_INTERNET_DISCONNECTED|ERR_NAME_NOT_RESOLVED|ERR_TUNNEL|ERR_PROXY|net::ERR_/;
 
 /**
+ * Starts the app with an empty profile. A test that needs the app started in another way calls this itself, and closes the app after.
+ * @param {import('@playwright/test').TestInfo} testInfo
+ * @param {Record<string, string>} [env] extra settings for this start
+ */
+export function launch(testInfo, env = {}) {
+  const args = [APP, `--user-data-dir=${testInfo.outputPath('profile')}`];
+  // A Linux test machine has no sandbox helper set up for Electron.
+  if (process.platform === 'linux') args.push('--no-sandbox');
+  return electron.launch({ args, env: { ...process.env, PLANNER_REPO: REPO, ...env } });
+}
+
+/**
  * @typedef {import('@playwright/test').PlaywrightTestArgs & import('@playwright/test').PlaywrightTestOptions & { app: import('@playwright/test').ElectronApplication }} AppFixtures
  * @typedef {import('@playwright/test').PlaywrightWorkerArgs & import('@playwright/test').PlaywrightWorkerOptions} WorkerFixtures
  */
@@ -27,10 +39,7 @@ export const test = /** @type {any} */ (base).extend({
   /** The running app. */
   // eslint-disable-next-line no-empty-pattern
   app: async ({}, use, testInfo) => {
-    const args = [APP, `--user-data-dir=${testInfo.outputPath('profile')}`];
-    // A Linux test machine has no sandbox helper set up for Electron.
-    if (process.platform === 'linux') args.push('--no-sandbox');
-    const app = await electron.launch({ args, env: { ...process.env, PLANNER_REPO: REPO } });
+    const app = await launch(testInfo);
     await use(app);
     await app.close();
   },

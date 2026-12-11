@@ -5,6 +5,7 @@
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron';
 import { fileURLToPath } from 'node:url';
 import { readPlanner } from './core/store.js';
+import { startUpdates } from './updater.js';
 
 const PRELOAD = fileURLToPath(new URL('./preload.cjs', import.meta.url));
 const PAGE = fileURLToPath(new URL('./renderer/index.html', import.meta.url));
@@ -53,6 +54,7 @@ ipcMain.handle('planner:read-repo', async () => {
 
 app.whenReady().then(() => {
   createWindow();
+  startUpdates();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });

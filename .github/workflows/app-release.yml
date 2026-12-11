@@ -2,6 +2,7 @@
 #
 # Two ways to start it:
 #   - Push a tag like app-v0.1.0. The installer is put on the repo's Releases page.
+#     Installed apps see the new release and update themselves (app/src/updater.js).
 #     The tag must match the version in app/package.json.
 #   - "Run workflow" in the Actions tab. The installer is kept with the run for 14 days, not released.
 #
@@ -64,6 +65,11 @@ jobs:
       - name: The built app starts
         run: npm run test:built
 
+      - name: The files for auto-update are there
+        run: |
+          ls dist/*.exe.blockmap dist/latest.yml
+          grep -q "^version: $(node -p "require('./package.json').version")" dist/latest.yml
+
       - name: Keep the installer with this run
         uses: actions/upload-artifact@v7
         with:
@@ -72,8 +78,10 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      # The installed app reads latest.yml from the newest release to see if it is out of date.
+      # The .blockmap lets it download only the parts that changed.
       - name: Put the installer on the Releases page
         if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/*.exe --title "Planner ${GITHUB_REF_NAME#app-v}" --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" dist/*.exe dist/*.exe.blockmap dist/latest.yml --title "Planner ${GITHUB_REF_NAME#app-v}" --generate-notes

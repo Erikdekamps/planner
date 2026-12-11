@@ -11,4 +11,10 @@ contextBridge.exposeInMainWorld('planner', {
   pickRepo: () => ipcRenderer.invoke('planner:pick-repo'),
   /** Reads the .planner folder of the chosen repo. Gives null when no repo is chosen. */
   readRepo: () => ipcRenderer.invoke('planner:read-repo'),
+  /** The version that is downloaded and waits to be installed. Gives null when there is none. */
+  updateReady: () => ipcRenderer.invoke('planner:update-ready'),
+  /** Calls back with the version when a new one has been downloaded. */
+  onUpdateReady: (callback) => { ipcRenderer.on('planner:update-ready', (_event, version) => callback(version)); },
+  /** Closes the app, installs the downloaded version and starts the app again. */
+  installUpdate: () => ipcRenderer.invoke('planner:install-update'),
 });

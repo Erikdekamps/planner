@@ -1,4 +1,4 @@
-import { test, expect, REPO, openSettings } from './fixtures.js';
+import { test, expect, REPO, openSettings, launch } from './fixtures.js';
 
 test('the app opens one window with the backlog', async ({ app, page }) => {
   expect(app.windows()).toHaveLength(1);
@@ -8,7 +8,7 @@ test('the app opens one window with the backlog', async ({ app, page }) => {
 
 test('the screens cannot reach Node or the file system', async ({ page }) => {
   const reach = await page.evaluate(() => ({ require: typeof require, process: typeof process, keys: Object.keys(window.planner).sort() }));
-  expect(reach).toEqual({ require: 'undefined', process: 'undefined', keys: ['pickRepo', 'readRepo', 'version'] });
+  expect(reach).toEqual({ require: 'undefined', process: 'undefined', keys: ['installUpdate', 'onUpdateReady', 'pickRepo', 'readRepo', 'updateReady', 'version'] });
 });
 
 test('the app knows its version', async ({ app, page }) => {
@@ -42,4 +42,33 @@ test('a link to the web does not open inside the app', async ({ app, page }) => 
   await page.locator('#out').click();
   await expect.poll(() => app.evaluate(() => globalThis.opened)).toBe('https://example.com/');
   expect(app.windows()).toHaveLength(1);
+});
+
+test('without a new version there is no update note', async ({ page }) => {
+  expect(await page.evaluate(() => window.planner.updateReady())).toBeNull();
+  await expect(page.locator('#update-note')).toHaveCount(0);
+});
+
+test('a downloaded version shows a note, and "Restart and update" installs it', async ({}, testInfo) => { // eslint-disable-line no-empty-pattern
+  const app = await launch(testInfo, { PLANNER_FAKE_UPDATE: '9.9.9' });
+  try {
+    const page = await app.firstWindow();
+    await expect(page.locator('#update-note')).toContainText('Planner 9.9.9 is ready');
+    await page.locator('#update-now').click();
+    await expect.poll(() => app.evaluate(() => /** @type {any} */ (globalThis).plannerInstalled)).toBe('9.9.9');
+  } finally {
+    await app.close();
+  }
+});
+
+test('"Later" hides the update note', async ({}, testInfo) => { // eslint-disable-line no-empty-pattern
+  const app = await launch(testInfo, { PLANNER_FAKE_UPDATE: '9.9.9' });
+  try {
+    const page = await app.firstWindow();
+    await page.locator('#update-later').click();
+    await expect(page.locator('#update-note')).toHaveCount(0);
+    expect(await app.evaluate(() => /** @type {any} */ (globalThis).plannerInstalled)).toBeUndefined();
+  } finally {
+    await app.close();
+  }
 });
