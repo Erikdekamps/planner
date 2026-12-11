@@ -218,7 +218,40 @@ table.t { width: 100%; min-width: 720px; table-layout: fixed; border-collapse: s
 .status-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 12px; border: 0; border-radius: 6px; font-weight: 600; }
 .comment { display: flex; gap: 12px; }
 .comment.reply { margin-left: 44px; }
-.comment p { font-size: 14px; line-height: 1.6; color: var(--ink2); max-width: 62ch; white-space: pre-wrap; overflow-wrap: anywhere; }
+.comment .md-body { line-height: 1.6; max-width: 62ch; }
+
+/* markdown: the editor and the text it makes (markdown.js) */
+.md-editor { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--control); border-radius: 8px; background: var(--surface); overflow: hidden; }
+.md-editor:focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.md-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 4px; border-bottom: 1px solid var(--line); background: var(--soft); }
+.md-bar button { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border: 0; border-radius: 6px; background: none; color: var(--sub); }
+.md-bar button:hover { background: var(--ground); color: var(--ink); }
+.md-bar button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.md-sep { width: 1px; height: 18px; margin: 0 4px; background: var(--line); }
+.md-in { display: block; width: 100%; min-height: 64px; max-height: 60vh; padding: 10px 12px; border: 0; background: none; font-size: 14px; line-height: 1.55; resize: vertical; field-sizing: content; }
+.md-in:focus { outline: none; }
+.md-body { font-size: 14px; line-height: 1.55; color: var(--ink2); overflow-wrap: anywhere; }
+.md-body p, .md-body ul, .md-body ol, .md-body pre, .md-body blockquote { margin: 0 0 8px; }
+.md-body > :last-child { margin-bottom: 0; }
+.md-body ul, .md-body ol { padding-left: 22px; }
+.md-body li + li { margin-top: 2px; }
+.md-body li > ul, .md-body li > ol { margin: 2px 0 0; }
+.md-body li.task { list-style: none; margin-left: -20px; }
+.md-body li.task > input { margin: 0 6px 0 0; vertical-align: -2px; accent-color: var(--accent); }
+.md-body h4, .md-body h5, .md-body h6 { margin: 14px 0 6px; color: var(--ink); line-height: 1.3; }
+.md-body > h4:first-child, .md-body > h5:first-child, .md-body > h6:first-child { margin-top: 0; }
+.md-body h4 { font-size: 17px; }
+.md-body h5 { font-size: 15px; }
+.md-body h6 { font-size: 14px; }
+.md-body code { font-family: var(--mono); font-size: 12.5px; padding: 1px 5px; border-radius: 4px; background: var(--ground); }
+.md-body pre { padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--soft); overflow-x: auto; }
+.md-body pre code { padding: 0; background: none; }
+.md-body blockquote { padding-left: 12px; border-left: 3px solid var(--control); color: var(--sub); }
+.md-body hr { margin: 12px 0; border: 0; border-top: 1px solid var(--line); }
+.md-body a { text-decoration: underline; text-underline-offset: 2px; }
+.md-view { margin: 0 -10px; padding: 6px 10px; border: 1px solid transparent; border-radius: 6px; cursor: text; }
+.md-view:hover { border-color: var(--control); }
+.md-view.empty { color: var(--muted); }
 .comments { display: flex; flex-direction: column; gap: 22px; }
 .tabs { display: flex; align-items: center; gap: 4px; }
 .tab { min-height: 30px; padding: 0 10px; border: 0; border-radius: 6px; background: none; color: var(--sub); font-size: 12px; font-weight: 500; }

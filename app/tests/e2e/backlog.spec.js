@@ -48,6 +48,18 @@ test('the C key opens the popup, and the new ticket lands at the bottom of the b
   await expect(page.locator('tr[data-list="backlog"]').last()).toContainText('From the popup');
 });
 
+test('the details in the popup have the editor bar, and keep their Markdown', async ({ page }) => {
+  await page.keyboard.press('c');
+  await page.locator('#c-title').fill('With details');
+  await page.locator('#c-desc').fill('step');
+  await page.locator('#c-desc').press('Control+a');
+  await page.locator('.dialog [data-md="number"]').click();
+  await expect(page.locator('#c-desc')).toHaveValue('1. step');
+  await page.locator('.dialog button[type=submit]').click();
+  await expect(page.locator('.dialog')).toHaveCount(0);
+  expect((await saved(page)).tickets['PLN-29'].desc).toBe('1. step');
+});
+
 test('the Create button opens the same popup, and Escape closes it without a ticket', async ({ page }) => {
   await page.locator('[data-act="open-create"]').click();
   await expect(page.locator('.dialog h1')).toHaveText('Create ticket');
