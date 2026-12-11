@@ -60,6 +60,13 @@ export async function ticket(page, id) {
   return (await saved(page)).tickets[id];
 }
 
+/** Opens the menu under the user icon and goes to Settings. */
+export async function openSettings(page) {
+  await page.locator('#user-btn').click();
+  await page.locator('.menu button', { hasText: 'Settings' }).click();
+  await page.locator('.set-row').first().waitFor();
+}
+
 /** Picks an item from the menu that is open. */
 export async function pick(page, name) {
   await page.locator('.menu button', { hasText: name }).click();

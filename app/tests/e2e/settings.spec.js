@@ -1,9 +1,9 @@
-import { test, expect, saved, pick } from './fixtures.js';
+import { test, expect, saved, pick, openSettings } from './fixtures.js';
 
 const names = (page) => page.locator('.set-row input').evaluateAll((inputs) => inputs.map((i) => /** @type {HTMLInputElement} */ (i).value));
 
 test.beforeEach(async ({ page }) => {
-  await page.locator('a[href="#settings"]').click();
+  await openSettings(page);
   await page.locator('.set-row').first().waitFor();
 });
 
@@ -87,7 +87,7 @@ test('everything is still there after the app reloads', async ({ page }) => {
   await page.locator('[data-act="col-add"]').click();
   await page.locator('[data-act="open-mode"][data-mode="popup"]').click();
   await page.reload();
-  await page.locator('a[href="#settings"]').click();
+  await openSettings(page);
   await expect(page.locator('.set-row')).toHaveCount(5);
   await expect(page.locator('[data-act="open-mode"][data-mode="popup"]')).toHaveAttribute('aria-pressed', 'true');
 });
