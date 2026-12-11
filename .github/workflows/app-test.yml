@@ -1,7 +1,7 @@
 # Runs every test level of the desktop app (app/) on every pull request. All of them must pass.
 #
 #   checks          lint > types > unit tests, one after the other. When one fails, nothing after it runs.
-#   app (linux)     the real Electron app, clicked through by Playwright
+#   app (linux)     the real Electron app, clicked through by Playwright, on a big and on a small screen
 #   app (windows)   the same tests on Windows, because Windows is where the app is used
 name: App tests
 
@@ -55,7 +55,8 @@ jobs:
           - name: linux
             os: ubuntu-latest
             # Linux on GitHub has no screen; xvfb gives the app one to draw on.
-            run: xvfb-run -a npx playwright test
+            # Twice: on a big screen, and on a small one where the page has to scroll.
+            run: npm run test:e2e:screens
           - name: windows
             os: windows-latest
             run: npx playwright test

@@ -72,6 +72,9 @@ export async function pick(page, name) {
   await page.locator('.menu button', { hasText: name }).click();
 }
 
+// Scrolls an element to the middle of the window, clear of the top bar that stays in place.
+const toMiddle = (el) => el.scrollIntoView({ block: 'center', inline: 'nearest' });
+
 /**
  * Drags one element onto another with real, slow mouse moves.
  * A drag in the app is a real drag on the screen. One jump of the mouse is sometimes missed on Windows; many small moves are not.
@@ -81,15 +84,16 @@ export async function pick(page, name) {
  * @param {{ x: number, y: number }} [at] where on the target to drop, from its top left; its middle when left out
  */
 export async function dragOnto(page, source, target, at) {
-  await target.scrollIntoViewIfNeeded();
-  await source.scrollIntoViewIfNeeded();
+  await source.evaluate(toMiddle);
   const from = await source.boundingBox();
-  const to = await target.boundingBox();
-  const x = to.x + (at ? at.x : to.width / 2);
-  const y = to.y + (at ? at.y : to.height / 2);
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
   await page.mouse.down();
   await page.mouse.move(from.x + from.width / 2 + 6, from.y + from.height / 2 + 6, { steps: 3 });
+  // Only now look for the target: on a small screen the page may have to scroll to show it.
+  await target.evaluate(toMiddle);
+  const to = await target.boundingBox();
+  const x = to.x + (at ? at.x : to.width / 2);
+  const y = to.y + (at ? at.y : to.height / 2);
   await page.mouse.move(x, y, { steps: 12 });
   await page.mouse.move(x, y + 1, { steps: 2 }); // one more move on the target, so it knows the mouse is over it
   await page.mouse.up();

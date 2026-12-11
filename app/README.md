@@ -40,6 +40,7 @@ New logic starts with a failing unit test in `tests/unit/`. A browser test is on
 | `npm run types` | The types, from the JSDoc comments. |
 | `npm test` | The unit tests. |
 | `npm run test:e2e` | The app tests. Run `npx install-electron` once first: it downloads Electron. On Linux without a screen: `xvfb-run -a npm run test:e2e`. |
+| `npm run test:e2e:screens` | The app tests twice on Linux: on a big screen and on a small one, where the page has to scroll. The Windows test machine has a small screen, so run this before a push. |
 | `npm run test:all` | All four, in that order. |
 
 Every pull request runs all of them on GitHub, and the app tests run on Linux and on Windows (`.github/workflows/app-test.yml`).
